@@ -1,0 +1,646 @@
+import os
+import threading
+import subprocess
+import time
+import re
+import shutil
+from queue import Queue
+
+import tkinter.filedialog as fd
+import tkinter.messagebox as mb
+
+import customtkinter as ctk  # pip install customtkinter
+from CTkToolTip import CTkToolTip  # pip install CTkToolTip
+
+# -------------------- Apariencia y configuración del tema --------------------
+# "Dark", "Light", "System"
+ctk.set_appearance_mode("Dark")
+# Temas: "blue", "green", "dark-blue"
+ctk.set_default_color_theme("dark-blue")
+# Ajuste de la escala de los widgets
+ctk.set_widget_scaling(1.1)
+# Ajuste de la escala de la fuente
+ctk.set_window_scaling(1.1)
+
+class VmafPopup(ctk.CTkToplevel):
+    def __init__(self, master, file_path, current_vmaf, callback):
+        super().__init__(master)
+        self.callback = callback
+        self.countdown = 60
+        self.file_path = file_path
+        self.current_vmaf = current_vmaf
+
+        self.title("CRF no encontrado")
+        self.geometry("420x380")
+        self.grab_set()
+
+        # Mensaje informativo
+        self.label_msg = ctk.CTkLabel(
+            self,
+            text=(
+                "⚠️ Para el archivo:\n"
+                f"{os.path.basename(file_path)}\n"
+                f"no se encontró un CRF adecuado con min-vmaf {current_vmaf}."
+            ),
+            wraplength=380,
+            justify="center"
+        )
+        self.label_msg.pack(pady=(20, 10))
+
+        # Label para el countdown
+        self.countdown_label = ctk.CTkLabel(
+            self, text=f"⏱️ Reintentando en {self.countdown} segundos..."
+        )
+        self.countdown_label.pack(pady=10)
+
+        # Frame para botones
+        self.buttons_frame = ctk.CTkFrame(self)
+        self.buttons_frame.pack(pady=10, fill="x", expand=True)
+
+        self.btn_use = ctk.CTkButton(
+            self.buttons_frame,
+            text="✅ Usar CRF encontrado",
+            command=self.use_crf
+        )
+        self.btn_use.pack(pady=5, fill="x", padx=20)
+
+        self.btn_retry = ctk.CTkButton(
+            self.buttons_frame,
+            text="🔄 Reintentar con min-vmaf menor",
+            command=self.retry
+        )
+        self.btn_retry.pack(pady=5, fill="x", padx=20)
+
+        self.btn_cancel = ctk.CTkButton(
+            self.buttons_frame,
+            text="❌ Cancelar procesamiento",
+            fg_color="red",
+            hover_color="#B22222",
+            command=self.cancel
+        )
+        self.btn_cancel.pack(pady=5, fill="x", padx=20)
+
+        self.update_countdown()
+
+    def update_countdown(self):
+        if self.countdown > 0:
+            self.countdown_label.configure(
+                text=f"⏱️ Reintentando en {self.countdown} segundos..."
+            )
+            self.countdown -= 1
+            self.after(1000, self.update_countdown)
+        else:
+            self.retry()
+
+    def use_crf(self):
+        self.callback("use_crf")
+        self.destroy()
+
+    def retry(self):
+        self.callback("retry")
+        self.destroy()
+
+    def cancel(self):
+        self.callback("cancel")
+        self.destroy()
+
+class AV1EncoderApp(ctk.CTk):
+    def __init__(self):
+        super().__init__()
+        self.title("AB-AV1 GUI - Fluent Style")
+        self.geometry("900x900")
+
+        # Variables de interfaz
+        self.selected_files = []
+        self.processing_thread = None
+        self.stop_processing = False
+        self.last_processed_file = None
+        self.last_vmaf_value = None
+        self.last_preset_value = None
+        self.language = "es"  # Idioma inicial
+
+        # Frame principal
+        self.main_frame = ctk.CTkFrame(self, corner_radius=15)
+        self.main_frame.pack(padx=20, pady=20, fill="both", expand=True)
+
+        # Título principal
+        title_label = ctk.CTkLabel(
+            self.main_frame,
+            text="AB-AV1 Encoding Interface",
+            font=ctk.CTkFont(size=20, weight="bold")
+        )
+        title_label.grid(row=0, column=0, columnspan=2, pady=(10, 10))
+
+        # Botones de selección
+        self.btn_select_file = ctk.CTkButton(
+            self.main_frame, text="📁 Seleccionar Archivo",
+            command=self.select_file
+        )
+        self.btn_select_file.grid(row=1, column=0, padx=10, pady=10, sticky="ew")
+        CTkToolTip(self.btn_select_file, "Selecciona un único archivo para procesar")
+
+        self.btn_select_folder = ctk.CTkButton(
+            self.main_frame, text="📂 Seleccionar Carpeta",
+            command=self.select_folder
+        )
+        self.btn_select_folder.grid(row=1, column=1, padx=10, pady=10, sticky="ew")
+        CTkToolTip(self.btn_select_folder, "Selecciona una carpeta para procesar todos los videos")
+
+        # Lista de archivos
+        self.file_listbox = ctk.CTkTextbox(self.main_frame, height=150)
+        self.file_listbox.grid(row=2, column=0, columnspan=2, padx=10, pady=10, sticky="nsew")
+        self.file_listbox.configure(state="disabled")
+        CTkToolTip(self.file_listbox, "Lista de archivos seleccionados")
+
+        # Opción CPU/GPU
+        self.device_var = ctk.StringVar(value="cpu")
+        self.option_device = ctk.CTkOptionMenu(
+            self.main_frame, values=["cpu", "gpu"], variable=self.device_var
+        )
+        self.option_device.grid(row=3, column=0, padx=10, pady=10, sticky="ew")
+        self.label_device = ctk.CTkLabel(
+            self.main_frame, text="🖥️ Dispositivo de procesamiento"
+        )
+        self.label_device.grid(row=3, column=1, padx=10, pady=10, sticky="w")
+        CTkToolTip(self.option_device, "GPU acelera el proceso si hay tarjeta compatible")
+
+        # Preset
+        self.preset_var = ctk.StringVar(value="8")
+        self.entry_preset = ctk.CTkEntry(self.main_frame, textvariable=self.preset_var)
+        self.entry_preset.grid(row=4, column=0, padx=10, pady=10, sticky="ew")
+        self.label_preset = ctk.CTkLabel(self.main_frame, text="⚙️ Preset (0-13)")
+        self.label_preset.grid(row=4, column=1, padx=10, pady=10, sticky="w")
+        CTkToolTip(self.entry_preset, "Mayor valor: menos calidad, más rápido")
+
+        # min-vmaf
+        self.vmaf_var = ctk.StringVar(value="99")
+        self.entry_vmaf = ctk.CTkEntry(self.main_frame, textvariable=self.vmaf_var)
+        self.entry_vmaf.grid(row=5, column=0, padx=10, pady=10, sticky="ew")
+        self.label_vmaf = ctk.CTkLabel(self.main_frame, text="📊 min-vmaf (objetivo)")
+        self.label_vmaf.grid(row=5, column=1, padx=10, pady=10, sticky="w")
+        CTkToolTip(self.entry_vmaf, "Valor de calidad objetivo (0-100)")
+
+        # Barra de progreso del archivo actual
+        self.progress_bar_file = ctk.CTkProgressBar(self.main_frame)
+        self.progress_bar_file.grid(row=6, column=0, columnspan=2, padx=10, pady=10, sticky="ew")
+        self.progress_bar_file.set(0)
+        self.progress_label_file = ctk.CTkLabel(self.main_frame, text="0%")
+        self.progress_label_file.grid(row=6, column=1, padx=(0, 15), sticky="e")
+
+        # Barra de progreso total
+        self.progress_bar_total = ctk.CTkProgressBar(self.main_frame)
+        self.progress_bar_total.grid(row=7, column=0, columnspan=2, padx=10, pady=10, sticky="ew")
+        self.progress_bar_total.set(0)
+        self.progress_label_total = ctk.CTkLabel(self.main_frame, text="0%")
+        self.progress_label_total.grid(row=7, column=1, padx=(0, 15), sticky="e")
+
+        # Botones iniciar/cancelar
+        self.btn_start = ctk.CTkButton(
+            self.main_frame, text="▶️ Comenzar",
+            command=self.start_processing
+        )
+        self.btn_start.grid(row=8, column=0, padx=10, pady=10, sticky="ew")
+        CTkToolTip(self.btn_start, "Inicia el proceso")
+
+        self.btn_cancel = ctk.CTkButton(
+            self.main_frame, text="⏹️ Cancelar",
+            fg_color="#B22222", hover_color="#8B0000",
+            command=self.cancel_processing
+        )
+        self.btn_cancel.grid(row=8, column=1, padx=10, pady=10, sticky="ew")
+        CTkToolTip(self.btn_cancel, "Detiene el proceso actual")
+
+        # Cuadro de logs
+        self.log_textbox = ctk.CTkTextbox(self.main_frame, height=250)
+        self.log_textbox.grid(row=9, column=0, columnspan=2, padx=10, pady=10, sticky="nsew")
+        self.log_textbox.configure(state="disabled")
+        CTkToolTip(self.log_textbox, "Registro de actividad")
+
+        # Configurar grid
+        self.main_frame.grid_rowconfigure(2, weight=1)
+        self.main_frame.grid_rowconfigure(9, weight=1)
+        self.main_frame.grid_columnconfigure(0, weight=1)
+        self.main_frame.grid_columnconfigure(1, weight=1)
+
+        # Menú desplegable para seleccionar el modo de apariencia
+        self.appearance_var = ctk.StringVar(value="Dark")
+        self.option_appearance = ctk.CTkOptionMenu(
+            self.main_frame, values=["Light", "Dark", "System"],
+            variable=self.appearance_var, command=self.change_appearance_mode
+        )
+        self.option_appearance.grid(row=10, column=0, padx=10, pady=10, sticky="ew")
+        self.label_appearance = ctk.CTkLabel(self.main_frame, text="🌗 Modo de apariencia")
+        self.label_appearance.grid(row=10, column=1, padx=10, pady=10, sticky="w")
+
+        # Botón para cambiar el idioma
+        self.btn_language = ctk.CTkButton(
+            self.main_frame, text="🌐 Cambiar idioma",
+            command=self.toggle_language
+        )
+        self.btn_language.grid(row=11, column=0, columnspan=2, padx=10, pady=10, sticky="ew")
+
+        # Mensaje de bienvenida
+        self.append_log("🎬 Bienvenido a AB-AV1 GUI", "welcome")
+        self.append_log("Selecciona archivos o carpetas para comenzar", "info")
+
+    def change_appearance_mode(self, new_appearance_mode):
+        ctk.set_appearance_mode(new_appearance_mode)
+
+    def toggle_language(self):
+        if self.language == "es":
+            self.language = "en"
+            self.update_language("en")
+        else:
+            self.language = "es"
+            self.update_language("es")
+
+    def update_language(self, lang):
+        if lang == "en":
+            self.btn_select_file.configure(text="📁 Select File")
+            self.btn_select_folder.configure(text="📂 Select Folder")
+            self.label_device.configure(text="🖥️ Processing Device")
+            self.label_preset.configure(text="⚙️ Preset (0-13)")
+            self.label_vmaf.configure(text="📊 min-vmaf (target)")
+            self.btn_start.configure(text="▶️ Start")
+            self.btn_cancel.configure(text="⏹️ Cancel")
+            self.label_appearance.configure(text="🌗 Appearance Mode")
+            self.btn_language.configure(text="🌐 Change Language")
+            self.append_log("🎬 Welcome to AB-AV1 GUI", "welcome")
+            self.append_log("Select files or folders to begin", "info")
+        else:
+            self.btn_select_file.configure(text="📁 Seleccionar Archivo")
+            self.btn_select_folder.configure(text="📂 Seleccionar Carpeta")
+            self.label_device.configure(text="🖥️ Dispositivo de procesamiento")
+            self.label_preset.configure(text="⚙️ Preset (0-13)")
+            self.label_vmaf.configure(text="📊 min-vmaf (objetivo)")
+            self.btn_start.configure(text="▶️ Comenzar")
+            self.btn_cancel.configure(text="⏹️ Cancelar")
+            self.label_appearance.configure(text="🌗 Modo de apariencia")
+            self.btn_language.configure(text="🌐 Cambiar idioma")
+            self.append_log("🎬 Bienvenido a AB-AV1 GUI", "welcome")
+            self.append_log("Selecciona archivos o carpetas para comenzar", "info")
+
+    def update_progress_file(self, value):
+        def update():
+            self.progress_bar_file.set(value)
+            percentage = int(value * 100)
+            self.progress_label_file.configure(text=f"{percentage}%")
+        self.progress_bar_file.after(0, update)
+
+    def update_progress_total(self, value):
+        def update():
+            self.progress_bar_total.set(value)
+            percentage = int(value * 100)
+            self.progress_label_total.configure(text=f"{percentage}%")
+        self.progress_bar_total.after(0, update)
+
+    # --- Resto del código igual; solo cambian estilos y pequeños detalles. ---
+    def format_log_message(self, message, type="default"):
+        prefix = ""
+        if type == "info":
+            prefix = "ℹ️ "
+        elif type == "error":
+            prefix = "❌ "
+        elif type == "success":
+            prefix = "✅ "
+        elif type == "warning":
+            prefix = "⚠️ "
+        elif type == "welcome":
+            prefix = "👋 "
+        elif type == "process":
+            prefix = "🔄 "
+        elif type == "encoding":
+            prefix = "🎬 "
+        elif type == "complete":
+            prefix = "🏁 "
+        elif type == "vmaf":
+            prefix = "📊 "
+        elif type == "rename":
+            prefix = "📝 "
+        elif type == "cmd":
+            prefix = "💻 "
+
+        if "[INFO" in message or "[ERROR" in message or "[WARNING" in message:
+            if "encoding sample" in message:
+                return f"🔍 Encode de muestra: {self.extract_sample_info(message)}"
+            elif "vmaf" in message.lower():
+                return f"📊 VMAF: {self.extract_vmaf_info(message)}"
+            elif "sample" in message and "VMAF" in message:
+                return f"📈 Muestra: {self.extract_sample_vmaf_info(message)}"
+            elif "crf" in message and "VMAF" in message and "video stream size" in message:
+                return f"🎯 Resumen CRF: {self.extract_crf_summary(message)}"
+            elif "Failed to find" in message:
+                return f"❌ ERROR: No se encontró un CRF adecuado"
+        return f"{prefix}{message}"
+
+    def extract_sample_info(self, message):
+        match = re.search(r"encoding sample (\d+/\d+) crf (\d+)", message)
+        if match:
+            sample, crf = match.groups()
+            return f"Muestra {sample}, CRF {crf}"
+        return message
+
+    def extract_vmaf_info(self, message):
+        match = re.search(r"vmaf (.*?) vs reference (.*?)$", message)
+        if match:
+            output, reference = match.groups()
+            output = os.path.basename(output)
+            reference = os.path.basename(reference)
+            return f"Comparando {output}"
+        return message
+
+    def extract_sample_vmaf_info(self, message):
+        match = re.search(r"sample (\d+/\d+) crf (\d+) VMAF ([\d.]+) \((\d+)%\)", message)
+        if match:
+            sample, crf, vmaf, progress = match.groups()
+            return f"Muestra {sample}, CRF {crf}, VMAF {vmaf} (Progreso: {progress}%)"
+        return message
+
+    def extract_crf_summary(self, message):
+        match = re.search(
+            r"crf (\d+) VMAF ([\d.]+) predicted video stream size ([\d.]+) MiB \((\d+)%\) taking (.*?)$",
+            message
+        )
+        if match:
+            crf, vmaf, size, progress, time = match.groups()
+            return f"CRF {crf}, VMAF {vmaf}, Tamaño {size} MiB, Tiempo {time}"
+        return message
+
+    def append_log(self, message, type="default"):
+        def update():
+            self.log_textbox.configure(state="normal")
+            formatted_message = self.format_log_message(message, type)
+            self.log_textbox.insert("end", formatted_message + "\n")
+            self.log_textbox.configure(state="disabled")
+            self.log_textbox.see("end")
+        self.log_textbox.after(0, update)
+
+    def select_file(self):
+        path = fd.askopenfilename(
+            title="Seleccionar Archivo",
+            filetypes=[("Archivos de video", "*.mp4 *.mkv *.avi *.mov *.webm")]
+        )
+        if path:
+            self.selected_files = [path]
+            self.update_file_listbox()
+            self.append_log(f"Archivo seleccionado: {path}", "info")
+
+    def select_folder(self):
+        folder_path = fd.askdirectory(title="Seleccionar Carpeta de Entrada")
+        if folder_path:
+            self.selected_files = self.scan_directory(folder_path)
+            self.update_file_listbox()
+            self.append_log(f"Carpeta seleccionada: {folder_path}", "info")
+            self.append_log(f"Archivos encontrados: {len(self.selected_files)}", "info")
+
+    def scan_directory(self, directory):
+        file_list = []
+        for root, dirs, files in os.walk(directory):
+            for file in files:
+                if file.lower().endswith(('.mp4', '.mkv', '.avi', '.mov', '.webm')):
+                    file_list.append(os.path.join(root, file))
+
+        ignore_set = set()
+        for file in file_list:
+            name = os.path.basename(file)
+            base, ext = os.path.splitext(name)
+            if base.endswith(".av1"):
+                original = base[:-4] + ext
+                ignore_set.add(name)
+                ignore_set.add(original)
+
+        filtered_list = [f for f in file_list if os.path.basename(f) not in ignore_set]
+        return filtered_list
+
+    def update_file_listbox(self):
+        self.file_listbox.configure(state="normal")
+        self.file_listbox.delete("1.0", "end")
+        for i, f in enumerate(self.selected_files, 1):
+            filename = os.path.basename(f)
+            self.file_listbox.insert("end", f"{i}. {filename}\n")
+        self.file_listbox.configure(state="disabled")
+
+    def get_vmaf_choice(self, file_path, current_vmaf):
+        q = Queue()
+
+        def on_popup_result(result):
+            q.put(result)
+
+        self.after(0, lambda: VmafPopup(self, file_path, current_vmaf, on_popup_result))
+        return q.get()
+
+    def start_processing(self):
+        if not self.selected_files:
+            mb.showwarning("Atención", "⚠️ No hay archivos seleccionados")
+            return
+
+        try:
+            preset = int(self.preset_var.get())
+            initial_vmaf = int(self.vmaf_var.get())
+            if preset < 0 or preset > 13:
+                mb.showwarning("Error de validación", "⚠️ El preset debe estar entre 0 y 13")
+                return
+            if initial_vmaf < 0 or initial_vmaf > 100:
+                mb.showwarning("Error de validación", "⚠️ El valor min-vmaf debe estar entre 0 y 100")
+                return
+        except ValueError:
+            mb.showerror("Error", "❌ Preset y min-vmaf deben ser números enteros")
+            return
+
+        self.stop_processing = False
+        self.btn_start.configure(state="disabled")
+        self.append_log("Inicio del procesamiento...", "process")
+        self.processing_thread = threading.Thread(
+            target=self.process_files,
+            args=(preset, initial_vmaf, self.device_var.get())
+        )
+        self.processing_thread.start()
+
+    def cancel_processing(self):
+        self.stop_processing = True
+        self.btn_start.configure(state="normal")
+        self.append_log("Procesamiento cancelado por el usuario", "warning")
+
+    def process_files(self, preset, initial_vmaf, device):
+        total_files = len(self.selected_files)
+        for i, file_path in enumerate(self.selected_files):
+            if self.stop_processing:
+                break
+            filename = os.path.basename(file_path)
+            self.append_log(f"Procesando archivo ({i+1}/{total_files}): {filename}", "process")
+            processed_ok = self.process_single_file(file_path, preset, initial_vmaf, device)
+            if processed_ok and self.last_processed_file and self.last_vmaf_value:
+                self.append_log(
+                    f"Programando renombrado en 15 segundos con VMAF {self.last_vmaf_value} y Preset {preset}",
+                    "info"
+                )
+                threading.Timer(
+                    15.0, self.rename_file_with_vmaf,
+                    args=[self.last_processed_file, self.last_vmaf_value, preset]
+                ).start()
+
+            # Actualizar el progreso total
+            self.update_progress_total((i + 1) / total_files)
+
+        self.btn_start.configure(state="normal")
+        if not self.stop_processing:
+            mb.showinfo("Finalizado", "✅ Se completó el procesamiento de los archivos.")
+            self.append_log("Procesamiento completado", "complete")
+        else:
+            self.append_log("Procesamiento detenido", "warning")
+
+    def rename_file_with_vmaf(self, output_file, vmaf_value, preset):
+        try:
+            if not output_file:
+                self.append_log("No se pudo renombrar: ruta de archivo vacía", "error")
+                return False
+            if not os.path.exists(output_file):
+                self.append_log(f"No se pudo renombrar: {output_file} no existe", "error")
+                return False
+            directory = os.path.dirname(output_file)
+            filename = os.path.basename(output_file)
+            base, ext = os.path.splitext(filename)
+            if "-VMAF" in base:
+                base = base.split("-VMAF")[0]
+            if "-P" in base:
+                base = base.split("-P")[0]
+            new_filename = f"{base}-VMAF{int(float(vmaf_value))}-P{preset}{ext}"
+            new_path = os.path.join(directory, new_filename)
+            self.append_log(f"Intentando renombrar: {output_file} -> {new_path}", "info")
+            if os.path.exists(new_path):
+                self.append_log("El archivo destino ya existe, intentando eliminar", "warning")
+                os.remove(new_path)
+            shutil.move(output_file, new_path)
+            self.append_log(f"✅ Archivo renombrado correctamente: {new_filename}", "rename")
+            return True
+        except PermissionError:
+            self.append_log("Error de permisos al renombrar. Intentando de nuevo en 5 segundos", "error")
+            threading.Timer(5.0, self.rename_file_with_vmaf, args=[output_file, vmaf_value, preset]).start()
+            return False
+        except Exception as e:
+            self.append_log(f"Error al renombrar archivo: {str(e)}", "error")
+            return False
+
+    def process_single_file(self, file_path, preset, initial_vmaf, device):
+        current_vmaf = initial_vmaf
+        self.update_progress_file(0)
+        final_vmaf = None
+        output_file = None
+        while not self.stop_processing:
+            cmd = [
+                "ab-av1", "auto-encode",
+                "-i", file_path,
+                "--preset", str(preset),
+                "--min-vmaf", str(current_vmaf)
+            ]
+            if device.lower() == "gpu":
+                cmd.append("--gpu")
+            self.append_log(f"Ejecutando: {' '.join(cmd)}", "cmd")
+
+            crf_not_found = False
+            vmaf_values = []
+
+            try:
+                process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                for line in iter(process.stdout.readline, ""):
+                    if self.stop_processing:
+                        process.kill()
+                        break
+                    line = line.strip()
+                    self.append_log(line)
+                    if ("ab_av1::command::encode" in line and
+                        "encoding" in line and
+                        ".av1.mkv" in line):
+                        match = re.search(r'encoding\s+(.+?\.av1\.mkv)', line)
+                        if match:
+                            output_path = match.group(1).strip()
+                            if os.path.isabs(output_path):
+                                output_file = output_path
+                            else:
+                                dir_name = os.path.dirname(file_path)
+                                output_file = os.path.join(dir_name, output_path)
+                            self.append_log(f"Archivo de salida detectado: {output_file}", "info")
+                    if "Final VMAF" in line:
+                        match = re.search(r'Final VMAF: ([\d.]+)', line)
+                        if match:
+                            final_vmaf = match.group(1)
+                            self.append_log(f"🎯 VMAF final conseguido: {final_vmaf}", "vmaf")
+                    if "VMAF" in line and "crf" in line:
+                        match = re.search(r'crf \d+ VMAF ([\d.]+)', line)
+                        if match:
+                            vmaf_values.append(float(match.group(1)))
+                    m = re.search(r'\((\d+)%\)', line)
+                    if m:
+                        percentage = int(m.group(1)) / 100.0
+                        self.update_progress_file(percentage)
+                    if ("Failed to find a suitable crf" in line or
+                        "No matching CRF" in line or
+                        "no se encontró" in line.lower()):
+                        crf_not_found = True
+                process.wait()
+
+                if not final_vmaf and vmaf_values:
+                    final_vmaf = str(sum(vmaf_values) / len(vmaf_values))
+            except Exception as e:
+                self.append_log(f"Error al procesar {file_path}: {e}", "error")
+                return False
+
+            if crf_not_found:
+                user_choice = self.get_vmaf_choice(file_path, current_vmaf)
+                if user_choice == "use_crf":
+                    self.append_log("Usuario optó por usar el CRF encontrado", "info")
+                    if vmaf_values:
+                        final_vmaf = str(vmaf_values[-1])
+                    break
+                elif user_choice == "cancel":
+                    self.append_log("Procesamiento cancelado por el usuario", "warning")
+                    self.stop_processing = True
+                    return False
+                elif user_choice == "retry":
+                    current_vmaf -= 1
+                    if current_vmaf < 1:
+                        self.append_log("min-vmaf ha bajado de 1, se cancela el procesamiento", "warning")
+                        return False
+                    self.append_log(f"🔄 Reintentando con min-vmaf {current_vmaf}", "info")
+                    self.update_progress_file(0)
+                    continue
+            else:
+                self.update_progress_file(1.0)
+                self.append_log(f"Archivo procesado correctamente: {os.path.basename(file_path)}", "success")
+                if output_file and os.path.exists(output_file):
+                    self.last_processed_file = output_file
+                    self.last_vmaf_value = final_vmaf
+                    self.last_preset_value = preset
+                    self.append_log(f"Archivo de salida: {os.path.basename(output_file)}", "info")
+                    self.append_log(f"En 15 segundos se renombrará con VMAF {final_vmaf} y Preset {preset}", "info")
+                else:
+                    self.append_log(f"Advertencia: No se pudo encontrar el archivo de salida o no existe: {output_file}", "warning")
+                return True
+
+    def run_ab_av1_command(self, file_path, preset, initial_vmaf, device):
+        cmd = [
+            "ab-av1", "auto-encode",
+            "-i", file_path,
+            "--preset", str(preset),
+            "--min-vmaf", str(initial_vmaf)
+        ]
+        if device.lower() == "gpu":
+            cmd.append("--gpu")
+        self.append_log(f"Ejecutando: {' '.join(cmd)}", "cmd")
+        try:
+            process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            output, _ = process.communicate()
+            return output
+        except Exception as e:
+            self.append_log(f"Error al ejecutar el comando: {e}", "error")
+            return ""
+
+    def extract_vmaf_from_output(self, output):
+        match = re.search(r'Final VMAF: ([\d.]+)', output)
+        if match:
+            return match.group(1)
+        return None
+
+if __name__ == "__main__":
+    app = AV1EncoderApp()
+    app.mainloop()
