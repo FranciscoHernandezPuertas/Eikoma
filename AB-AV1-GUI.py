@@ -26,9 +26,10 @@ class VmafPopup(ctk.CTkToplevel):
     def __init__(self, master, file_path, current_vmaf, callback):
         super().__init__(master)
         self.callback = callback
-        self.countdown = 60
+        self.countdown = 30  # Reducido de 60 a 30 segundos
         self.file_path = file_path
         self.current_vmaf = current_vmaf
+        self.next_vmaf = current_vmaf - 1  # Valor con el que se reintentará
 
         self.title("CRF no encontrado")
         self.geometry("420x380")
@@ -49,7 +50,7 @@ class VmafPopup(ctk.CTkToplevel):
 
         # Label para el countdown
         self.countdown_label = ctk.CTkLabel(
-            self, text=f"⏱️ Reintentando en {self.countdown} segundos..."
+            self, text=f"⏱️ Reintentando con min-vmaf {self.next_vmaf} en {self.countdown} segundos..."
         )
         self.countdown_label.pack(pady=10)
 
@@ -66,8 +67,10 @@ class VmafPopup(ctk.CTkToplevel):
 
         self.btn_retry = ctk.CTkButton(
             self.buttons_frame,
-            text="🔄 Reintentar con min-vmaf menor",
-            command=self.retry
+            text=f"🔄 Reintentar con min-vmaf {self.next_vmaf}",
+            command=self.retry,
+            fg_color="#006400",
+            hover_color="#004d00"
         )
         self.btn_retry.pack(pady=5, fill="x", padx=20)
 
@@ -85,7 +88,7 @@ class VmafPopup(ctk.CTkToplevel):
     def update_countdown(self):
         if self.countdown > 0:
             self.countdown_label.configure(
-                text=f"⏱️ Reintentando en {self.countdown} segundos..."
+                text=f"⏱️ Reintentando con min-vmaf {self.next_vmaf} en {self.countdown} segundos..."
             )
             self.countdown -= 1
             self.after(1000, self.update_countdown)
@@ -180,23 +183,49 @@ class AV1EncoderApp(ctk.CTk):
         self.label_vmaf.grid(row=5, column=1, padx=10, pady=10, sticky="w")
         CTkToolTip(self.entry_vmaf, "Valor de calidad objetivo (0-100)")
 
-        # Barra de progreso del archivo actual
-        self.progress_bar_file = ctk.CTkProgressBar(self.main_frame)
-        self.progress_bar_file.grid(row=6, column=0, columnspan=2, padx=10, pady=10, sticky="ew")
+        # Barra de progreso del archivo actual con etiqueta
+        self.progress_frame_file = ctk.CTkFrame(self.main_frame)
+        self.progress_frame_file.grid(row=6, column=0, columnspan=2, padx=10, pady=10, sticky="ew")
+        
+        # Etiqueta de texto encima de la barra
+        self.progress_label_file_text = ctk.CTkLabel(self.progress_frame_file, text="Progreso del archivo actual:")
+        self.progress_label_file_text.pack(anchor="w", padx=5, pady=(0, 5))
+        
+        # Frame para contener la barra y el porcentaje
+        self.progress_bar_frame_file = ctk.CTkFrame(self.progress_frame_file)
+        self.progress_bar_frame_file.pack(fill="x", expand=True)
+        
+        self.progress_bar_file = ctk.CTkProgressBar(self.progress_bar_frame_file)
+        self.progress_bar_file.pack(side="left", fill="x", expand=True, padx=(0, 10))
         self.progress_bar_file.set(0)
-        self.progress_label_file = ctk.CTkLabel(self.main_frame, text="0%")
-        self.progress_label_file.grid(row=6, column=1, padx=(0, 15), sticky="e")
+        
+        self.progress_label_file = ctk.CTkLabel(self.progress_bar_frame_file, text="0%")
+        self.progress_label_file.pack(side="right")
 
-        # Barra de progreso total
-        self.progress_bar_total = ctk.CTkProgressBar(self.main_frame)
-        self.progress_bar_total.grid(row=7, column=0, columnspan=2, padx=10, pady=10, sticky="ew")
+        # Barra de progreso total con etiqueta
+        self.progress_frame_total = ctk.CTkFrame(self.main_frame)
+        self.progress_frame_total.grid(row=7, column=0, columnspan=2, padx=10, pady=10, sticky="ew")
+        
+        # Etiqueta de texto encima de la barra
+        self.progress_label_total_text = ctk.CTkLabel(self.progress_frame_total, text="Progreso total:")
+        self.progress_label_total_text.pack(anchor="w", padx=5, pady=(0, 5))
+        
+        # Frame para contener la barra y el porcentaje
+        self.progress_bar_frame_total = ctk.CTkFrame(self.progress_frame_total)
+        self.progress_bar_frame_total.pack(fill="x", expand=True)
+        
+        self.progress_bar_total = ctk.CTkProgressBar(self.progress_bar_frame_total)
+        self.progress_bar_total.pack(side="left", fill="x", expand=True, padx=(0, 10))
         self.progress_bar_total.set(0)
-        self.progress_label_total = ctk.CTkLabel(self.main_frame, text="0%")
-        self.progress_label_total.grid(row=7, column=1, padx=(0, 15), sticky="e")
+        
+        self.progress_label_total = ctk.CTkLabel(self.progress_bar_frame_total, text="0%")
+        self.progress_label_total.pack(side="right")
 
         # Botones iniciar/cancelar
         self.btn_start = ctk.CTkButton(
             self.main_frame, text="▶️ Comenzar",
+            fg_color="#006400",
+            hover_color="#004d00",
             command=self.start_processing
         )
         self.btn_start.grid(row=8, column=0, padx=10, pady=10, sticky="ew")
@@ -261,6 +290,8 @@ class AV1EncoderApp(ctk.CTk):
             self.label_device.configure(text="🖥️ Processing Device")
             self.label_preset.configure(text="⚙️ Preset (0-13)")
             self.label_vmaf.configure(text="📊 min-vmaf (target)")
+            self.progress_label_file_text.configure(text="Current file progress:")
+            self.progress_label_total_text.configure(text="Total progress:")
             self.btn_start.configure(text="▶️ Start")
             self.btn_cancel.configure(text="⏹️ Cancel")
             self.label_appearance.configure(text="🌗 Appearance Mode")
@@ -273,6 +304,8 @@ class AV1EncoderApp(ctk.CTk):
             self.label_device.configure(text="🖥️ Dispositivo de procesamiento")
             self.label_preset.configure(text="⚙️ Preset (0-13)")
             self.label_vmaf.configure(text="📊 min-vmaf (objetivo)")
+            self.progress_label_file_text.configure(text="Progreso del archivo actual:")
+            self.progress_label_total_text.configure(text="Progreso total:")
             self.btn_start.configure(text="▶️ Comenzar")
             self.btn_cancel.configure(text="⏹️ Cancelar")
             self.label_appearance.configure(text="🌗 Modo de apariencia")
@@ -400,24 +433,63 @@ class AV1EncoderApp(ctk.CTk):
                 if file.lower().endswith(('.mp4', '.mkv', '.avi', '.mov', '.webm')):
                     file_list.append(os.path.join(root, file))
 
-        ignore_set = set()
-        for file in file_list:
-            name = os.path.basename(file)
-            base, ext = os.path.splitext(name)
-            if base.endswith(".av1"):
-                original = base[:-4] + ext
-                ignore_set.add(name)
-                ignore_set.add(original)
+        # Conjuntos para almacenar archivos a ignorar
+        processed_files = set()
+        original_files = set()
 
-        filtered_list = [f for f in file_list if os.path.basename(f) not in ignore_set]
+        # Paso 1: Identificar todos los archivos que parecen ser versiones procesadas
+        for file_path in file_list:
+            filename = os.path.basename(file_path)
+            # Detectar archivos que terminan con .av1.mkv
+            if filename.endswith(".av1.mkv"):
+                processed_files.add(filename)
+                # Identificar el nombre original
+                base = filename[:-8]  # Quitar ".av1.mkv"
+                for ext in ['.mp4', '.mkv', '.avi', '.mov', '.webm']:
+                    original_name = base + ext
+                    original_files.add(original_name)
+            
+            # Detectar archivos con formato VMAF y Preset (ej: .av1-VMAF95-P8.mkv)
+            if re.search(r'\.av1-VMAF\d+-P\d+\.mkv$', filename):
+                processed_files.add(filename)
+                # Extraer el nombre base sin el sufijo VMAF
+                base = re.sub(r'\.av1-VMAF\d+-P\d+\.mkv$', '', filename)
+                # Buscar el archivo original correspondiente
+                for ext in ['.mp4', '.mkv', '.avi', '.mov', '.webm']:
+                    original_name = base + ext
+                    original_files.add(original_name)
+
+        # Crear la lista de archivos a ignorar (tanto originales con versión AV1 como los AV1 mismos)
+        ignore_set = processed_files.union(original_files)
+        
+        # Filtrar la lista original para excluir todos los archivos ya procesados o sus originales
+        filtered_list = []
+        for file_path in file_list:
+            filename = os.path.basename(file_path)
+            if filename not in ignore_set:
+                filtered_list.append(file_path)
+        
         return filtered_list
 
     def update_file_listbox(self):
+        """Actualiza el cuadro de texto que muestra los archivos seleccionados"""
         self.file_listbox.configure(state="normal")
         self.file_listbox.delete("1.0", "end")
-        for i, f in enumerate(self.selected_files, 1):
-            filename = os.path.basename(f)
-            self.file_listbox.insert("end", f"{i}. {filename}\n")
+        
+        if not self.selected_files:
+            self.file_listbox.insert("end", "No hay archivos seleccionados")
+        else:
+            self.file_listbox.insert("end", f"Total: {len(self.selected_files)} archivo(s)\n")
+            for i, file_path in enumerate(self.selected_files):
+                # Mostrar máximo 10 archivos para evitar llenar demasiado la ventana
+                if i < 10:
+                    # Extraer solo el nombre del archivo para una visualización más limpia
+                    filename = os.path.basename(file_path)
+                    self.file_listbox.insert("end", f"{i+1}. {filename}\n")
+                elif i == 10:
+                    self.file_listbox.insert("end", f"... y {len(self.selected_files) - 10} más\n")
+                    break
+        
         self.file_listbox.configure(state="disabled")
 
     def get_vmaf_choice(self, file_path, current_vmaf):
