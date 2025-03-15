@@ -856,7 +856,14 @@ class AV1EncoderApp(ctk.CTk):
                         if match:
                             vmaf_values.append(float(match.group(1)))
                     
-                    # Actualización de progreso
+                    # Actualización de progreso basada en los mensajes de fps
+                    if "ab_av1::command::encode" in line and "%, " in line and "fps, eta" in line:
+                        match = re.search(r'(\d+)%, \d+ fps, eta', line)
+                        if match:
+                            percentage = int(match.group(1)) / 100.0
+                            self.update_progress_file(percentage)
+                    
+                    # También mantener la detección de progreso anterior como respaldo
                     m = re.search(r'\((\d+)%\)', line)
                     if m:
                         percentage = int(m.group(1)) / 100.0
