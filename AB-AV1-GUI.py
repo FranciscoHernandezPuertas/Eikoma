@@ -26,23 +26,26 @@ class VmafPopup(ctk.CTkToplevel):
     def __init__(self, master, file_path, current_vmaf, callback):
         super().__init__(master)
         self.callback = callback
-        self.countdown = 30  # Reducido de 60 a 30 segundos
+        self.countdown = 30
         self.file_path = file_path
         self.current_vmaf = current_vmaf
-        self.next_vmaf = current_vmaf - 1  # Valor con el que se reintentará
+        self.next_vmaf = current_vmaf - 1
+        self.language = master.language  # Obtener el idioma de la ventana principal
 
-        self.title("CRF no encontrado")
+        # Configurar título e icono
+        self.title("CRF no encontrado" if self.language == "es" else "CRF not found")
+        try:
+            self.after(200, lambda: self.iconbitmap("icon.ico"))  # Retrasar para evitar errores
+        except:
+            pass
+
         self.geometry("420x380")
         self.grab_set()
 
         # Mensaje informativo
         self.label_msg = ctk.CTkLabel(
             self,
-            text=(
-                "⚠️ Para el archivo:\n"
-                f"{os.path.basename(file_path)}\n"
-                f"no se encontró un CRF adecuado con min-vmaf {current_vmaf}."
-            ),
+            text=self.get_message_text(),
             wraplength=380,
             justify="center"
         )
@@ -50,7 +53,7 @@ class VmafPopup(ctk.CTkToplevel):
 
         # Label para el countdown
         self.countdown_label = ctk.CTkLabel(
-            self, text=f"⏱️ Reintentando con min-vmaf {self.next_vmaf} en {self.countdown} segundos..."
+            self, text=self.get_countdown_text()
         )
         self.countdown_label.pack(pady=10)
 
@@ -60,14 +63,15 @@ class VmafPopup(ctk.CTkToplevel):
 
         self.btn_use = ctk.CTkButton(
             self.buttons_frame,
-            text="✅ Usar CRF encontrado",
+            text="✅ Usar CRF encontrado" if self.language == "es" else "✅ Use found CRF",
             command=self.use_crf
         )
         self.btn_use.pack(pady=5, fill="x", padx=20)
 
         self.btn_retry = ctk.CTkButton(
             self.buttons_frame,
-            text=f"🔄 Reintentar con min-vmaf {self.next_vmaf}",
+            text=(f"🔄 Reintentar con min-vmaf {self.next_vmaf}" if self.language == "es" 
+                  else f"🔄 Retry with min-vmaf {self.next_vmaf}"),
             command=self.retry,
             fg_color="#006400",
             hover_color="#004d00"
@@ -76,7 +80,7 @@ class VmafPopup(ctk.CTkToplevel):
 
         self.btn_cancel = ctk.CTkButton(
             self.buttons_frame,
-            text="❌ Cancelar procesamiento",
+            text="❌ Cancelar procesamiento" if self.language == "es" else "❌ Cancel processing",
             fg_color="red",
             hover_color="#B22222",
             command=self.cancel
@@ -84,12 +88,26 @@ class VmafPopup(ctk.CTkToplevel):
         self.btn_cancel.pack(pady=5, fill="x", padx=20)
 
         self.update_countdown()
+    
+    def get_message_text(self):
+        if self.language == "es":
+            return (f"⚠️ Para el archivo:\n"
+                   f"{os.path.basename(self.file_path)}\n"
+                   f"no se encontró un CRF adecuado con min-vmaf {self.current_vmaf}.")
+        else:
+            return (f"⚠️ For the file:\n"
+                   f"{os.path.basename(self.file_path)}\n"
+                   f"a suitable CRF was not found with min-vmaf {self.current_vmaf}.")
+
+    def get_countdown_text(self):
+        if self.language == "es":
+            return f"⏱️ Reintentando con min-vmaf {self.next_vmaf} en {self.countdown} segundos..."
+        else:
+            return f"⏱️ Retrying with min-vmaf {self.next_vmaf} in {self.countdown} seconds..."
 
     def update_countdown(self):
         if self.countdown > 0:
-            self.countdown_label.configure(
-                text=f"⏱️ Reintentando con min-vmaf {self.next_vmaf} en {self.countdown} segundos..."
-            )
+            self.countdown_label.configure(text=self.get_countdown_text())
             self.countdown -= 1
             self.after(1000, self.update_countdown)
         else:
@@ -113,8 +131,18 @@ class ReencodeConfirmPopup(ctk.CTkToplevel):
         self.callback = callback
         self.countdown = 30
         self.file_path = file_path
+        self.language = master.language  # Obtener el idioma de la ventana principal
 
-        self.title("Error de procesamiento detectado")
+        # Configurar título e icono
+        self.title(
+            "Error de procesamiento detectado" if self.language == "es" else 
+            "Processing error detected"
+        )
+        try:
+            self.after(200, lambda: self.iconbitmap("icon.ico"))  # Retrasar para evitar errores
+        except:
+            pass
+
         self.geometry("420x320")
         self.grab_set()
 
@@ -129,12 +157,7 @@ class ReencodeConfirmPopup(ctk.CTkToplevel):
         # Mensaje informativo
         self.label_msg = ctk.CTkLabel(
             self,
-            text=(
-                f"Se ha detectado un error al procesar el archivo:\n"
-                f"{os.path.basename(file_path)}\n\n"
-                f"El error parece estar relacionado con metadatos o attachments.\n"
-                f"¿Desea intentar recodificar el archivo con ffmpeg?"
-            ),
+            text=self.get_message_text(),
             wraplength=380,
             justify="center",
             font=ctk.CTkFont(size=12)
@@ -144,7 +167,7 @@ class ReencodeConfirmPopup(ctk.CTkToplevel):
         # Label para el countdown
         self.countdown_label = ctk.CTkLabel(
             self, 
-            text=f"⏱️ Recodificación automática en {self.countdown} segundos...",
+            text=self.get_countdown_text(),
             font=ctk.CTkFont(weight="bold")
         )
         self.countdown_label.pack(pady=(15, 10))
@@ -155,7 +178,7 @@ class ReencodeConfirmPopup(ctk.CTkToplevel):
 
         self.btn_yes = ctk.CTkButton(
             self.buttons_frame,
-            text="✅ Sí, recodificar",
+            text="✅ Sí, limpiar attachments" if self.language == "es" else "✅ Yes, clean attachments",
             command=self.confirm_reencode,
             fg_color="#006400",
             hover_color="#004d00"
@@ -164,7 +187,7 @@ class ReencodeConfirmPopup(ctk.CTkToplevel):
 
         self.btn_no = ctk.CTkButton(
             self.buttons_frame,
-            text="❌ No, omitir archivo",
+            text="❌ No, omitir archivo" if self.language == "es" else "❌ No, skip file",
             command=self.skip_file,
             fg_color="#B22222",
             hover_color="#8B0000"
@@ -173,11 +196,33 @@ class ReencodeConfirmPopup(ctk.CTkToplevel):
 
         self.update_countdown()
 
+    def get_message_text(self):
+        if self.language == "es":
+            return (
+                f"Se ha detectado un error al procesar el archivo:\n"
+                f"{os.path.basename(self.file_path)}\n\n"
+                f"El error parece estar relacionado con metadatos o attachments.\n"
+                f"¿Desea crear una versión sin attachments\n"
+                f"y procesar con ella para resolver el problema?"
+            )
+        else:
+            return (
+                f"An error was detected while processing the file:\n"
+                f"{os.path.basename(self.file_path)}\n\n"
+                f"The error appears to be related to metadata or attachments.\n"
+                f"Would you like to create a version without attachments\n"
+                f"and process with it to solve the problem?"
+            )
+
+    def get_countdown_text(self):
+        if self.language == "es":
+            return f"⏱️ Limpieza automática en {self.countdown} segundos..."
+        else:
+            return f"⏱️ Automatic cleaning in {self.countdown} seconds..."
+
     def update_countdown(self):
         if self.countdown > 0:
-            self.countdown_label.configure(
-                text=f"⏱️ Recodificación automática en {self.countdown} segundos..."
-            )
+            self.countdown_label.configure(text=self.get_countdown_text())
             self.countdown -= 1
             self.after(1000, self.update_countdown)
         else:
@@ -195,6 +240,7 @@ class AV1EncoderApp(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("AB-AV1 GUI - Fluent Style")
+        self.iconbitmap("icon.ico")
         self.geometry("900x900")
 
         # Variables de interfaz
@@ -739,11 +785,11 @@ class AV1EncoderApp(ctk.CTk):
         final_vmaf = None
         output_file = None
         cleaned_file = None
-        attempt_with_cleaned_file = False  # Agregada la definición que faltaba
+        attempt_with_cleaned_file = False
         
         while not self.stop_processing:
             try:
-                # Determinar qué archivo usar para la entrada
+                # Determinar qué archivo usar
                 input_file = cleaned_file if attempt_with_cleaned_file else file_path
                 
                 # Comando ab-av1
@@ -757,12 +803,6 @@ class AV1EncoderApp(ctk.CTk):
                 # Configuración del dispositivo
                 if device.lower() == "gpu":
                     cmd.append("--gpu")
-                elif ":" in device:
-                    device_type = device.split(':')[0]
-                    if device_type.lower() == "nvidia":
-                        cmd.append("--nvenc")
-                    elif device_type.lower() == "amd":
-                        cmd.append("--amf")
                 
                 self.append_log(f"Ejecutando: {' '.join(cmd)}", "cmd")
 
@@ -791,7 +831,7 @@ class AV1EncoderApp(ctk.CTk):
                     if any(error in line.lower() for error in [
                         "invalid default display window",
                         "incorrect codec parameters",
-                        "exit code -1094995529",  # Código específico que vimos en los errores
+                        "exit code -1094995529",
                         "could not write header"
                     ]):
                         error_detected = True
@@ -806,7 +846,7 @@ class AV1EncoderApp(ctk.CTk):
                             if os.path.isabs(output_path):
                                 output_file = output_path
                             else:
-                                dir_name = os.path.dirname(input_file)  # Ahora input_file está definido
+                                dir_name = os.path.dirname(input_file)
                                 output_file = os.path.join(dir_name, output_path)
                             self.append_log(f"Archivo de salida detectado: {output_file}", "info")
                     
@@ -829,33 +869,52 @@ class AV1EncoderApp(ctk.CTk):
                         percentage = int(m.group(1)) / 100.0
                         self.update_progress_file(percentage)
                     
-                    # Detección de CRF no encontrado
-                    if any(phrase in line.lower() for phrase in [
-                        "failed to find a suitable crf",
-                        "no matching crf",
-                        "no se encontró"
-                    ]):
+                    # Detección de CRF no encontrado - AQUÍ ESTÁ EL PROBLEMA
+                    if "Failed to find a suitable crf" in line:
                         crf_not_found = True
+                        self.append_log("⚠️ No se encontró un CRF adecuado para el VMAF objetivo", "warning")
 
                 # Esperar a que termine el proceso
                 exit_code = process.wait()
                 
-                # Si se detectó error específico de metadatos/attachments
-                if exit_code != 0 and error_detected:
+                # AQUÍ ES DONDE NECESITAMOS LA CORRECCIÓN
+                # CRF no encontrado debe tener prioridad sobre otros errores
+                if crf_not_found:
+                    user_choice = self.get_vmaf_choice(file_path, current_vmaf)
+                    if user_choice == "use_crf":
+                        self.append_log("👍 Usuario optó por usar el CRF encontrado", "info")
+                        if vmaf_values:
+                            final_vmaf = str(vmaf_values[-1])
+                        break
+                    elif user_choice == "cancel":
+                        self.append_log("⛔ Procesamiento cancelado por el usuario", "warning")
+                        self.stop_processing = True
+                        return False
+                    elif user_choice == "retry":
+                        current_vmaf -= 1
+                        if current_vmaf < 1:
+                            self.append_log("⚠️ min-vmaf ha bajado de 1, se cancela el procesamiento", "warning")
+                            return False
+                        self.append_log(f"🔄 Reintentando con min-vmaf {current_vmaf}", "info")
+                        self.update_progress_file(0)
+                        continue
+                
+                # Si hay error de metadatos
+                elif exit_code != 0 and error_detected:
                     self.append_log("⚠️ Detectado error relacionado con attachments o metadatos", "warning")
                     
-                    # Preguntar al usuario si quiere intentar recodificar
+                    # Preguntar al usuario si quiere intentar recodificar sin attachments
                     q = Queue()
                     
                     def on_reencode_decision(result):
                         q.put(result)
                     
-                    # Mostrar ventana de confirmación
+                    # Actualizar mensaje en la ventana de confirmación
                     self.after(0, lambda: ReencodeConfirmPopup(self, file_path, on_reencode_decision))
                     
                     # Esperar la decisión del usuario
                     if q.get():  # Si el usuario confirmó o pasó el tiempo de espera
-                        self.append_log("🔄 Intentando recodificación alternativa...", "info")
+                        self.append_log("🔄 Preparando recodificación sin attachments...", "info")
                         return self.fallback_encode(file_path, preset, current_vmaf)
                     else:
                         self.append_log("⏭️ Omitiendo archivo por decisión del usuario", "warning")
@@ -874,84 +933,78 @@ class AV1EncoderApp(ctk.CTk):
                 self.append_log(f"Error al procesar {file_path}: {str(e)}", "error")
                 return False
 
-            # Manejo de CRF no encontrado
-            if crf_not_found:
-                user_choice = self.get_vmaf_choice(file_path, current_vmaf)
-                if user_choice == "use_crf":
-                    self.append_log("Usuario optó por usar el CRF encontrado", "info")
-                    if vmaf_values:
-                        final_vmaf = str(vmaf_values[-1])
-                    break
-                elif user_choice == "cancel":
-                    self.append_log("Procesamiento cancelado por el usuario", "warning")
-                    self.stop_processing = True
-                    return False
-                elif user_choice == "retry":
-                    current_vmaf -= 1
-                    if current_vmaf < 1:
-                        self.append_log("min-vmaf ha bajado de 1, se cancela el procesamiento", "warning")
-                        return False
-                    self.append_log(f"🔄 Reintentando con min-vmaf {current_vmaf}", "info")
-                    self.update_progress_file(0)
-                    continue
-            else:
-                # Procesamiento exitoso
-                self.update_progress_file(1.0)
-                self.append_log(f"✅ Archivo procesado correctamente: {os.path.basename(file_path)}", "success")
+            # Procesamiento exitoso
+            self.update_progress_file(1.0)
+            self.append_log(f"✅ Archivo procesado correctamente: {os.path.basename(file_path)}", "success")
+            
+            if output_file and os.path.exists(output_file):
+                # Calcular nombre final basado en el archivo original (no el limpio)
+                original_basename = os.path.basename(file_path)
+                original_name, _ = os.path.splitext(original_basename)
                 
-                if output_file and os.path.exists(output_file):
-                    # Calcular nombre final basado en el archivo original (no el limpio)
-                    original_basename = os.path.basename(file_path)
-                    original_name, _ = os.path.splitext(original_basename)
+                # Asegurarse que el nombre del archivo de salida tenga la referencia correcta
+                if attempt_with_cleaned_file:
+                    # Si usamos archivo limpio, asegurarnos que el nombre final es correcto
+                    output_dir = os.path.dirname(output_file)
+                    corrected_output = os.path.join(output_dir, f"{original_name}.av1.mkv")
                     
-                    # Asegurarse que el nombre del archivo de salida tenga la referencia correcta
-                    if attempt_with_cleaned_file:  # Ahora attempt_with_cleaned_file está definido
-                        # Si usamos archivo limpio, asegurarnos que el nombre final es correcto
-                        output_dir = os.path.dirname(output_file)
-                        corrected_output = os.path.join(output_dir, f"{original_name}.av1.mkv")
-                        
-                        if output_file != corrected_output:
-                            try:
-                                shutil.move(output_file, corrected_output)
-                                output_file = corrected_output
-                                self.append_log(f"Archivo renombrado: {os.path.basename(output_file)}", "info")
-                            except Exception as e:
-                                self.append_log(f"No se pudo renombrar archivo: {str(e)}", "warning")
-                    
-                    self.last_processed_file = output_file
-                    self.last_vmaf_value = final_vmaf
-                    self.last_preset_value = preset
-                    
-                    # Limpiar archivos temporales
-                    if cleaned_file and os.path.exists(cleaned_file):
+                    if output_file != corrected_output:
                         try:
-                            os.remove(cleaned_file)
-                            self.append_log("🧹 Archivo temporal limpio eliminado", "info")
-                        except:
-                            self.append_log("⚠️ No se pudo eliminar el archivo temporal", "warning")
-                    
-                    return True
-                else:
-                    self.append_log(f"⚠️ No se pudo encontrar el archivo de salida", "warning")
-                    return False
+                            shutil.move(output_file, corrected_output)
+                            output_file = corrected_output
+                            self.append_log(f"Archivo renombrado: {os.path.basename(output_file)}", "info")
+                        except Exception as e:
+                            self.append_log(f"No se pudo renombrar archivo: {str(e)}", "warning")
+                
+                self.last_processed_file = output_file
+                self.last_vmaf_value = final_vmaf
+                self.last_preset_value = preset
+                
+                # Limpiar archivos temporales
+                if cleaned_file and os.path.exists(cleaned_file):
+                    try:
+                        os.remove(cleaned_file)
+                        self.append_log("🧹 Archivo temporal limpio eliminado", "info")
+                    except:
+                        self.append_log("⚠️ No se pudo eliminar el archivo temporal", "warning")
+                
+                return True
+            else:
+                self.append_log(f"⚠️ No se pudo encontrar el archivo de salida", "warning")
+                return False
 
     def fallback_encode(self, file_path, preset, vmaf_target):
-        """Método alternativo de codificación cuando ab-av1 falla"""
+        """
+        En lugar de codificar directamente a AV1, crea un archivo temporal 
+        sin attachments y luego ejecuta ab-av1 con ese archivo.
+        Mantiene todas las pistas de audio y subtítulos.
+        """
         try:
-            # Crear nombres de archivos
-            filename = os.path.basename(file_path)
-            basename, ext = os.path.splitext(filename)
-            output_file = os.path.join(os.path.dirname(file_path), f"{basename}.av1.mkv")
+            # Crear una copia limpia del archivo sin attachments
+            self.append_log("🔄 Preparando archivo sin attachments para procesamiento...", "info")
             
-            # Comando ffmpeg directo (más simple pero menos optimizado que ab-av1)
+            # Crear nombre para archivo temporal
+            dirname = os.path.dirname(file_path)
+            basename = os.path.basename(file_path)
+            name, ext = os.path.splitext(basename)
+            cleaned_file = os.path.join(dirname, f"{name}.clean{ext}")
+            
+            # Comando para extraer todo excepto los attachments
+            # Usamos -map 0:v para todas las pistas de video
+            # Usamos -map 0:a para todas las pistas de audio
+            # Usamos -map 0:s? para todos los subtítulos si existen
             cmd = [
                 "ffmpeg", "-y", "-i", file_path,
-                "-c:v", "libsvtav1", "-preset", str(preset), "-crf", "30",
-                "-c:a", "copy", "-c:s", "copy",
-                output_file
+                "-map", "0:v", "-c:v", "copy",       # Copiar todas las pistas de video
+                "-map", "0:a", "-c:a", "copy",       # Copiar todas las pistas de audio
+                "-map", "0:s?", "-c:s", "copy",      # Copiar todos los subtítulos si existen
+                "-map_chapters", "0",                # Copiar capítulos
+                "-map_metadata:g", "0",              # Copiar metadatos globales
+                # No incluimos -map 0:t que serían los attachments
+                cleaned_file
             ]
             
-            self.append_log(f"Ejecutando codificación alternativa: {' '.join(cmd)}", "cmd")
+            self.append_log(f"Ejecutando limpieza: ffmpeg [...] {os.path.basename(cleaned_file)}", "cmd")
             
             process = subprocess.Popen(
                 cmd,
@@ -961,52 +1014,251 @@ class AV1EncoderApp(ctk.CTk):
                 errors='replace'
             )
             
-            # Monitorear salida
+            # Mostrar progreso de la limpieza
             for line in iter(process.stdout.readline, ""):
                 if self.stop_processing:
                     process.kill()
+                    break
+                    
+                if "time=" in line:
+                    self.append_log(f"⏳ Limpieza en progreso: {line.strip()}", "info")
+            
+            exit_code = process.wait()
+            
+            if exit_code != 0 or not os.path.exists(cleaned_file) or os.path.getsize(cleaned_file) < 1024*1024:
+                self.append_log("❌ Error al limpiar el archivo. Intentando método alternativo preservando streams...", "warning")
+                
+                # Segundo intento: mantener el formato pero sin attachments
+                # Detectar el formato del contenedor
+                format_cmd = ["ffprobe", "-v", "error", "-show_entries", "format=format_name", "-of", "default=noprint_wrappers=1:nokey=1", file_path]
+                try:
+                    container_format = subprocess.check_output(format_cmd, text=True).strip()
+                    self.append_log(f"Formato del contenedor detectado: {container_format}", "info")
+                except:
+                    container_format = "matroska"  # Fallback a MKV si no se puede detectar
+                
+                # Segundo intento: usar otro enfoque para excluir solo los attachments
+                cmd2 = [
+                    "ffmpeg", "-y", "-i", file_path
+                ]
+                
+                # Agregar mapeo para cada tipo de stream excepto attachments
+                cmd2.extend([
+                    "-map", "0", 
+                    "-map", "-0:t",              # Excluir solo los attachments
+                    "-c", "copy",                # Copiar todos los streams
+                    "-f", container_format,      # Usar el mismo formato de contenedor
+                    cleaned_file
+                ])
+                
+                self.append_log(f"Ejecutando limpieza alternativa: ffmpeg [...] {os.path.basename(cleaned_file)}", "cmd")
+                
+                process2 = subprocess.Popen(
+                    cmd2,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    errors='replace'
+                )
+                
+                # Mostrar progreso de la limpieza
+                for line in iter(process2.stdout.readline, ""):
+                    if self.stop_processing:
+                        process2.kill()
+                        break
+                        
+                    if "time=" in line:
+                        self.append_log(f"⏳ Limpieza alternativa en progreso: {line.strip()}", "info")
+                
+                exit_code2 = process2.wait()
+                
+                if exit_code2 != 0 or not os.path.exists(cleaned_file) or os.path.getsize(cleaned_file) < 1024*1024:
+                    self.append_log("❌ Error en limpieza alternativa. Último intento con recodificación...", "warning")
+                    
+                    # Si falla, intentamos un método más agresivo: recodificando el video pero manteniendo múltiples streams
+                    cmd3 = [
+                        "ffmpeg", "-y", "-i", file_path,
+                        "-map", "0:v", "-c:v", "libx264", "-crf", "18",  # Recodificar todas las pistas de video
+                        "-map", "0:a", "-c:a", "copy",                   # Mantener todas las pistas de audio
+                        "-map", "0:s?", "-c:s", "copy",                  # Mantener todos los subtítulos
+                        "-map_chapters", "0",                            # Mantener capítulos
+                        cleaned_file
+                    ]
+                    
+                    self.append_log(f"Ejecutando recodificación: ffmpeg [...] {os.path.basename(cleaned_file)}", "cmd")
+                    
+                    process3 = subprocess.Popen(
+                        cmd3,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                        errors='replace'
+                    )
+                    
+                    # Mostrar progreso de la limpieza
+                    for line in iter(process3.stdout.readline, ""):
+                        if self.stop_processing:
+                            process3.kill()
+                            break
+                            
+                        if "time=" in line:
+                            self.append_log(f"⏳ Recodificación en progreso: {line.strip()}", "info")
+                    
+                    exit_code3 = process3.wait()
+                    
+                    if exit_code3 != 0 or not os.path.exists(cleaned_file) or os.path.getsize(cleaned_file) < 1024*1024:
+                        self.append_log("❌ Todos los intentos de limpieza del archivo fallaron", "error")
+                        if os.path.exists(cleaned_file):
+                            os.remove(cleaned_file)
+                        return False
+            
+            # Ahora ejecutamos ab-av1 con el archivo limpio
+            self.append_log("✅ Archivo temporal sin attachments creado correctamente", "success")
+            self.append_log("🔄 Ejecutando ab-av1 con el archivo temporal...", "info")
+            
+            # Procesar con ab-av1 usando el archivo limpio
+            attempt_with_cleaned_file = True
+            cmd_av1 = [
+                "ab-av1", "auto-encode",
+                "-i", cleaned_file,
+                "--preset", str(preset),
+                "--min-vmaf", str(vmaf_target)
+            ]
+            if self.device_var.get() == "gpu":
+                cmd_av1.append("--gpu")
+                
+            self.append_log(f"Ejecutando: {' '.join(cmd_av1)}", "cmd")
+            
+            # Ejecutar proceso ab-av1
+            process_av1 = subprocess.Popen(
+                cmd_av1, 
+                stdout=subprocess.PIPE, 
+                stderr=subprocess.STDOUT, 
+                text=True,
+                errors='replace'
+            )
+            
+            output_file = None
+            final_vmaf = None
+            vmaf_values = []
+            crf_not_found = False
+            
+            # Procesar la salida de ab-av1
+            for line in iter(process_av1.stdout.readline, ""):
+                if self.stop_processing:
+                    process_av1.kill()
                     break
                 
                 line = line.strip()
                 self.append_log(line)
                 
-                # Buscar indicadores de progreso en la salida de ffmpeg
-                if "time=" in line:
-                    match = re.search(r'time=(\d+):(\d+):(\d+)', line)
+                # Detección de archivo de salida
+                if ("ab_av1::command::encode" in line and
+                    "encoding" in line and
+                    ".av1.mkv" in line):
+                    match = re.search(r'encoding\s+(.+?\.av1\.mkv)', line)
                     if match:
-                        h, m, s = map(int, match.groups())
-                        total_seconds = h * 3600 + m * 60 + s
-                        
-                        # Para estimar el progreso necesitamos la duración total
-                        # Si no la tenemos, usamos un valor aproximado basado en otros valores
-                        duration_match = re.search(r'Duration: (\d+):(\d+):(\d+)', line)
-                        if duration_match:
-                            dh, dm, ds = map(int, duration_match.groups())
-                            total_duration = dh * 3600 + dm * 60 + ds
-                            if total_duration > 0:
-                                progress = total_seconds / total_duration
-                                self.update_progress_file(progress)
+                        output_path = match.group(1).strip()
+                        if os.path.isabs(output_path):
+                            output_file = output_path
+                        else:
+                            dir_name = os.path.dirname(cleaned_file)
+                            output_file = os.path.join(dir_name, output_path)
+                        self.append_log(f"Archivo de salida detectado: {output_file}", "info")
+                
+                # Detección VMAF final
+                if "Final VMAF" in line:
+                    match = re.search(r'Final VMAF: ([\d.]+)', line)
+                    if match:
+                        final_vmaf = match.group(1)
+                        self.append_log(f"🎯 VMAF final conseguido: {final_vmaf}", "vmaf")
+                
+                # Colección de valores VMAF
+                if "VMAF" in line and "crf" in line:
+                    match = re.search(r'crf \d+ VMAF ([\d.]+)', line)
+                    if match:
+                        vmaf_values.append(float(match.group(1)))
+                
+                # Actualización de progreso
+                m = re.search(r'\((\d+)%\)', line)
+                if m:
+                    percentage = int(m.group(1)) / 100.0
+                    self.update_progress_file(percentage)
+                
+                # Detección de CRF no encontrado
+                if "Failed to find a suitable crf" in line:
+                    crf_not_found = True
             
-            # Esperar al final del proceso
-            exit_code = process.wait()
+            # Esperar a que termine el proceso
+            exit_code_av1 = process_av1.wait()
             
-            if exit_code != 0:
-                self.append_log(f"❌ La codificación alternativa falló con código: {exit_code}", "error")
+            # Manejar error de CRF no encontrado
+            if crf_not_found:
+                user_choice = self.get_vmaf_choice(cleaned_file, vmaf_target)
+                if user_choice == "use_crf":
+                    self.append_log("👍 Usuario optó por usar el CRF encontrado", "info")
+                    if vmaf_values:
+                        final_vmaf = str(vmaf_values[-1])
+                elif user_choice == "cancel":
+                    self.append_log("⛔ Procesamiento cancelado por el usuario", "warning")
+                    if os.path.exists(cleaned_file):
+                        os.remove(cleaned_file)
+                    return False
+                elif user_choice == "retry":
+                    if os.path.exists(cleaned_file):
+                        os.remove(cleaned_file)
+                    return self.fallback_encode(file_path, preset, vmaf_target - 1)
+            
+            # Si hay error general
+            if exit_code_av1 != 0 and not output_file:
+                self.append_log(f"❌ Error al procesar archivo limpio con ab-av1 (código {exit_code_av1})", "error")
+                if os.path.exists(cleaned_file):
+                    os.remove(cleaned_file)
                 return False
             
-            # Verificar si el archivo existe y tiene un tamaño razonable
-            if os.path.exists(output_file) and os.path.getsize(output_file) > 1024*1024:
-                self.append_log("✅ Codificación alternativa completada correctamente", "success")
-                self.last_processed_file = output_file
-                self.last_vmaf_value = "N/A"  # No podemos medir VMAF con este método
+            # Verificar si hay archivo de salida
+            if output_file and os.path.exists(output_file):
+                # Renombrar para mantener el nombre original
+                original_basename = os.path.basename(file_path)
+                original_name, _ = os.path.splitext(original_basename)
+                
+                output_dir = os.path.dirname(output_file)
+                corrected_output = os.path.join(output_dir, f"{original_name}.av1.mkv")
+                
+                # Renombrar el archivo final
+                try:
+                    shutil.move(output_file, corrected_output)
+                    self.last_processed_file = corrected_output
+                    self.append_log(f"Archivo renombrado correctamente: {os.path.basename(corrected_output)}", "success")
+                except Exception as e:
+                    self.append_log(f"No se pudo renombrar archivo: {str(e)}", "warning")
+                    self.last_processed_file = output_file
+                
+                self.last_vmaf_value = final_vmaf
                 self.last_preset_value = preset
-                return True
             else:
-                self.append_log("❌ No se pudo generar un archivo de salida válido", "error")
+                self.append_log("❌ No se encontró archivo de salida de ab-av1", "error")
+                if os.path.exists(cleaned_file):
+                    os.remove(cleaned_file)
                 return False
+            
+            # Limpiar el archivo temporal
+            if os.path.exists(cleaned_file):
+                try:
+                    os.remove(cleaned_file)
+                    self.append_log("🧹 Archivo temporal sin attachments eliminado", "info")
+                except Exception as e:
+                    self.append_log(f"⚠️ No se pudo eliminar archivo temporal: {str(e)}", "warning")
+            
+            return True
                 
         except Exception as e:
-            self.append_log(f"❌ Error en codificación alternativa: {str(e)}", "error")
+            self.append_log(f"❌ Error en el procesamiento alternativo: {str(e)}", "error")
+            if 'cleaned_file' in locals() and cleaned_file and os.path.exists(cleaned_file):
+                try:
+                    os.remove(cleaned_file)
+                except:
+                    pass
             return False
 
     def run_ab_av1_command(self, file_path, preset, initial_vmaf, device):
