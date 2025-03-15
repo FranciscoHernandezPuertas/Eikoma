@@ -34,10 +34,7 @@ class VmafPopup(ctk.CTkToplevel):
 
         # Configurar título e icono
         self.title("CRF no encontrado" if self.language == "es" else "CRF not found")
-        try:
-            self.after(200, lambda: self.iconbitmap("icon.ico"))  # Retrasar para evitar errores
-        except:
-            pass
+       
 
         self.geometry("420x380")
         self.grab_set()
@@ -138,10 +135,7 @@ class ReencodeConfirmPopup(ctk.CTkToplevel):
             "Error de procesamiento detectado" if self.language == "es" else 
             "Processing error detected"
         )
-        try:
-            self.after(200, lambda: self.iconbitmap("icon.ico"))  # Retrasar para evitar errores
-        except:
-            pass
+        
 
         self.geometry("420x320")
         self.grab_set()
@@ -240,7 +234,6 @@ class AV1EncoderApp(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("AB-AV1 GUI - Fluent Style")
-        self.iconbitmap("icon.ico")
         self.geometry("900x900")
 
         # Variables de interfaz
