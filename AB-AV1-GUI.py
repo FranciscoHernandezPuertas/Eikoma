@@ -659,14 +659,19 @@ class AV1EncoderApp(ctk.CTk):
             filename = os.path.basename(file_path)
             self.append_log(f"Procesando archivo ({i+1}/{total_files}): {filename}", "process")
             processed_ok = self.process_single_file(file_path, preset, initial_vmaf, device)
-            if processed_ok and self.last_processed_file and self.last_vmaf_value:
+            
+            # Verificar que tenemos toda la información necesaria para el renombrado
+            if processed_ok and self.last_processed_file:
+                vmaf_value = self.last_vmaf_value if self.last_vmaf_value else str(initial_vmaf)
+                preset_value = self.last_preset_value if self.last_preset_value else preset
+                
                 self.append_log(
-                    f"Programando renombrado en 15 segundos con VMAF {self.last_vmaf_value} y Preset {preset}",
+                    f"Programando renombrado en 15 segundos con VMAF {vmaf_value} y Preset {preset_value}",
                     "info"
                 )
                 threading.Timer(
                     15.0, self.rename_file_with_vmaf,
-                    args=[self.last_processed_file, self.last_vmaf_value, preset]
+                    args=[self.last_processed_file, vmaf_value, preset_value]
                 ).start()
 
             # Actualizar el progreso total
@@ -1114,133 +1119,190 @@ class AV1EncoderApp(ctk.CTk):
             
             # Ahora ejecutamos ab-av1 con el archivo limpio
             self.append_log("✅ Archivo temporal sin attachments creado correctamente", "success")
-            self.append_log("🔄 Ejecutando ab-av1 con el archivo temporal...", "info")
             
-            # Procesar con ab-av1 usando el archivo limpio
-            attempt_with_cleaned_file = True
-            cmd_av1 = [
-                "ab-av1", "auto-encode",
-                "-i", cleaned_file,
-                "--preset", str(preset),
-                "--min-vmaf", str(vmaf_target)
-            ]
-            if self.device_var.get() == "gpu":
-                cmd_av1.append("--gpu")
-                
-            self.append_log(f"Ejecutando: {' '.join(cmd_av1)}", "cmd")
-            
-            # Ejecutar proceso ab-av1
-            process_av1 = subprocess.Popen(
-                cmd_av1, 
-                stdout=subprocess.PIPE, 
-                stderr=subprocess.STDOUT, 
-                text=True,
-                errors='replace'
-            )
-            
+            # BUCLE para intentar diferentes valores de VMAF con el mismo archivo limpio
+            current_vmaf = vmaf_target
             output_file = None
             final_vmaf = None
             vmaf_values = []
-            crf_not_found = False
+            selected_crf_vmaf = None  # Nuevo: almacena el VMAF del CRF seleccionado para la codificación
+            encoding_started = False  # Nuevo: indica si la codificación ha comenzado
             
-            # Procesar la salida de ab-av1
-            for line in iter(process_av1.stdout.readline, ""):
-                if self.stop_processing:
-                    process_av1.kill()
+            while not self.stop_processing and current_vmaf > 0:
+                self.append_log(f"🔄 Ejecutando ab-av1 con min-vmaf {current_vmaf}...", "info")
+                
+                # Procesar con ab-av1 usando el archivo limpio
+                cmd_av1 = [
+                    "ab-av1", "auto-encode",
+                    "-i", cleaned_file,
+                    "--preset", str(preset),
+                    "--min-vmaf", str(current_vmaf)
+                ]
+                if self.device_var.get() == "gpu":
+                    cmd_av1.append("--gpu")
+                    
+                self.append_log(f"Ejecutando: {' '.join(cmd_av1)}", "cmd")
+                self.update_progress_file(0)  # Reiniciar progreso para nuevo intento
+                
+                # Ejecutar proceso ab-av1
+                process_av1 = subprocess.Popen(
+                    cmd_av1, 
+                    stdout=subprocess.PIPE, 
+                    stderr=subprocess.STDOUT, 
+                    text=True,
+                    errors='replace'
+                )
+                
+                output_file = None
+                final_vmaf = None
+                vmaf_values = []
+                crf_not_found = False
+                encoding_started = False
+                
+                # Procesar la salida de ab-av1
+                for line in iter(process_av1.stdout.readline, ""):
+                    if self.stop_processing:
+                        process_av1.kill()
+                        break
+                    
+                    line = line.strip()
+                    self.append_log(line)
+                    
+                    # Detección de comienzo de codificación para identificar el VMAF seleccionado
+                    if "encoding " in line and ".av1.mkv" in line and not encoding_started:
+                        encoding_started = True
+                        # El último valor VMAF recolectado antes de este punto es el seleccionado
+                        if vmaf_values:
+                            selected_crf_vmaf = vmaf_values[-1]
+                            self.append_log(f"🎯 VMAF seleccionado para codificación: {selected_crf_vmaf}", "vmaf")
+                    
+                    # Detección de archivo de salida
+                    if ("ab_av1::command::encode" in line and
+                        "encoding" in line and
+                        ".av1.mkv" in line):
+                        match = re.search(r'encoding\s+(.+?\.av1\.mkv)', line)
+                        if match:
+                            output_path = match.group(1).strip()
+                            if os.path.isabs(output_path):
+                                output_file = output_path
+                            else:
+                                dir_name = os.path.dirname(cleaned_file)
+                                output_file = os.path.join(dir_name, output_path)
+                            self.append_log(f"Archivo de salida detectado: {output_file}", "info")
+                    
+                    # Detección VMAF final (existente)
+                    if "Final VMAF" in line:
+                        match = re.search(r'Final VMAF: ([\d.]+)', line)
+                        if match:
+                            final_vmaf = match.group(1)
+                            self.append_log(f"🎯 VMAF final explícito: {final_vmaf}", "vmaf")
+                    
+                    # Colección de valores VMAF para crf completo (no sample)
+                    if "crf" in line and "VMAF" in line and "sample" not in line:
+                        match = re.search(r'crf (\d+) VMAF ([\d.]+)', line)
+                        if match:
+                            crf = match.group(1)
+                            vmaf_value = float(match.group(2))
+                            vmaf_values.append(vmaf_value)
+                            self.append_log(f"💾 Almacenando VMAF {vmaf_value} para CRF {crf}", "info")
+                    
+                    # Actualización de progreso basada en los mensajes de fps
+                    if "ab_av1::command::encode" in line and "%, " in line and "fps, eta" in line:
+                        match = re.search(r'(\d+)%, \d+ fps, eta', line)
+                        if match:
+                            percentage = int(match.group(1)) / 100.0
+                            self.update_progress_file(percentage)
+                    
+                    # También mantener la detección de progreso anterior como respaldo
+                    m = re.search(r'\((\d+)%\)', line)
+                    if m:
+                        percentage = int(m.group(1)) / 100.0
+                        self.update_progress_file(percentage)
+                    
+                    # Detección de CRF no encontrado
+                    if "Failed to find a suitable crf" in line:
+                        crf_not_found = True
+                
+                # Esperar a que termine el proceso
+                exit_code_av1 = process_av1.wait()
+                
+                # Comprobar si el proceso fue exitoso
+                if not crf_not_found and exit_code_av1 == 0 and output_file and os.path.exists(output_file):
+                    # ¡Éxito! Tenemos un archivo procesado
                     break
                 
-                line = line.strip()
-                self.append_log(line)
+                # Si falló por CRF no encontrado, preguntar al usuario
+                if crf_not_found:
+                    user_choice = self.get_vmaf_choice(cleaned_file, current_vmaf)
+                    if user_choice == "use_crf":
+                        self.append_log("👍 Usuario optó por usar el CRF encontrado", "info")
+                        if vmaf_values:
+                            final_vmaf = str(vmaf_values[-1])
+                        # Aunque no sea el CRF ideal, consideramos el procesamiento como exitoso
+                        break
+                    elif user_choice == "cancel":
+                        self.append_log("⛔ Procesamiento cancelado por el usuario", "warning")
+                        if os.path.exists(cleaned_file):
+                            os.remove(cleaned_file)
+                        return False
+                    elif user_choice == "retry":
+                        # Reducir VMAF y continuar el bucle con el mismo archivo limpio
+                        current_vmaf -= 1
+                        self.append_log(f"🔄 Reintentando con min-vmaf {current_vmaf}", "info")
+                        continue
                 
-                # Detección de archivo de salida
-                if ("ab_av1::command::encode" in line and
-                    "encoding" in line and
-                    ".av1.mkv" in line):
-                    match = re.search(r'encoding\s+(.+?\.av1\.mkv)', line)
-                    if match:
-                        output_path = match.group(1).strip()
-                        if os.path.isabs(output_path):
-                            output_file = output_path
-                        else:
-                            dir_name = os.path.dirname(cleaned_file)
-                            output_file = os.path.join(dir_name, output_path)
-                        self.append_log(f"Archivo de salida detectado: {output_file}", "info")
-                
-                # Detección VMAF final
-                if "Final VMAF" in line:
-                    match = re.search(r'Final VMAF: ([\d.]+)', line)
-                    if match:
-                        final_vmaf = match.group(1)
-                        self.append_log(f"🎯 VMAF final conseguido: {final_vmaf}", "vmaf")
-                
-                # Colección de valores VMAF
-                if "VMAF" in line and "crf" in line:
-                    match = re.search(r'crf \d+ VMAF ([\d.]+)', line)
-                    if match:
-                        vmaf_values.append(float(match.group(1)))
-                
-                # Actualización de progreso
-                m = re.search(r'\((\d+)%\)', line)
-                if m:
-                    percentage = int(m.group(1)) / 100.0
-                    self.update_progress_file(percentage)
-                
-                # Detección de CRF no encontrado
-                if "Failed to find a suitable crf" in line:
-                    crf_not_found = True
-            
-            # Esperar a que termine el proceso
-            exit_code_av1 = process_av1.wait()
-            
-            # Manejar error de CRF no encontrado
-            if crf_not_found:
-                user_choice = self.get_vmaf_choice(cleaned_file, vmaf_target)
-                if user_choice == "use_crf":
-                    self.append_log("👍 Usuario optó por usar el CRF encontrado", "info")
-                    if vmaf_values:
-                        final_vmaf = str(vmaf_values[-1])
-                elif user_choice == "cancel":
-                    self.append_log("⛔ Procesamiento cancelado por el usuario", "warning")
+                # Error general, salir del bucle
+                if exit_code_av1 != 0 and not crf_not_found:
+                    self.append_log(f"❌ Error al procesar archivo limpio con ab-av1 (código {exit_code_av1})", "error")
                     if os.path.exists(cleaned_file):
                         os.remove(cleaned_file)
                     return False
-                elif user_choice == "retry":
-                    if os.path.exists(cleaned_file):
-                        os.remove(cleaned_file)
-                    return self.fallback_encode(file_path, preset, vmaf_target - 1)
             
-            # Si hay error general
-            if exit_code_av1 != 0 and not output_file:
-                self.append_log(f"❌ Error al procesar archivo limpio con ab-av1 (código {exit_code_av1})", "error")
+            # Si salimos del bucle sin encontrar un CRF adecuado
+            if not output_file or not os.path.exists(output_file):
+                self.append_log("❌ No se pudo procesar el archivo con ningún valor VMAF", "error")
                 if os.path.exists(cleaned_file):
                     os.remove(cleaned_file)
                 return False
             
-            # Verificar si hay archivo de salida
-            if output_file and os.path.exists(output_file):
-                # Renombrar para mantener el nombre original
-                original_basename = os.path.basename(file_path)
-                original_name, _ = os.path.splitext(original_basename)
-                
-                output_dir = os.path.dirname(output_file)
-                corrected_output = os.path.join(output_dir, f"{original_name}.av1.mkv")
-                
-                # Renombrar el archivo final
-                try:
-                    shutil.move(output_file, corrected_output)
-                    self.last_processed_file = corrected_output
-                    self.append_log(f"Archivo renombrado correctamente: {os.path.basename(corrected_output)}", "success")
-                except Exception as e:
-                    self.append_log(f"No se pudo renombrar archivo: {str(e)}", "warning")
-                    self.last_processed_file = output_file
-                
-                self.last_vmaf_value = final_vmaf
-                self.last_preset_value = preset
-            else:
-                self.append_log("❌ No se encontró archivo de salida de ab-av1", "error")
-                if os.path.exists(cleaned_file):
-                    os.remove(cleaned_file)
-                return False
+            # Priorizar el valor de VMAF final en este orden:
+            # 1. Mensaje explícito "Final VMAF" (raro)
+            # 2. VMAF del CRF seleccionado para codificación completa
+            # 3. Promedio de valores VMAF recopilados
+            # 4. Valor min-vmaf utilizado
+            
+            if not final_vmaf and selected_crf_vmaf is not None:
+                final_vmaf = str(selected_crf_vmaf)
+                self.append_log(f"🎯 Usando VMAF seleccionado como valor final: {final_vmaf}", "vmaf")
+            elif not final_vmaf and vmaf_values:
+                final_vmaf = str(round(sum(vmaf_values) / len(vmaf_values), 2))
+                self.append_log(f"🔄 VMAF final no detectado, usando promedio: {final_vmaf}", "info")
+            elif not final_vmaf and current_vmaf > 0:
+                final_vmaf = str(current_vmaf)
+                self.append_log(f"⚠️ No se detectó ningún VMAF, usando min-vmaf: {final_vmaf}", "warning")
+            
+            # Renombrar para mantener el nombre original
+            original_basename = os.path.basename(file_path)
+            original_name, _ = os.path.splitext(original_basename)
+            
+            output_dir = os.path.dirname(output_file)
+            corrected_output = os.path.join(output_dir, f"{original_name}.av1.mkv")
+            
+            # Renombrar el archivo final
+            try:
+                if os.path.exists(corrected_output):
+                    os.remove(corrected_output)  # Eliminar archivo existente si hay
+                shutil.move(output_file, corrected_output)
+                self.last_processed_file = corrected_output
+                self.append_log(f"Archivo renombrado correctamente: {os.path.basename(corrected_output)}", "success")
+            except Exception as e:
+                self.append_log(f"No se pudo renombrar archivo: {str(e)}", "warning")
+                self.last_processed_file = output_file
+            
+            # Siempre asignar estos valores antes de salir del método
+            self.last_vmaf_value = final_vmaf
+            self.last_preset_value = preset
+            self.append_log(f"🎯 Valores finales para renombrado: VMAF={final_vmaf}, Preset={preset}", "info")
             
             # Limpiar el archivo temporal
             if os.path.exists(cleaned_file):
