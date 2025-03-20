@@ -245,6 +245,13 @@ class AV1EncoderApp(ctk.CTk):
         self.last_preset_value = None
         self.language = "es"  # Idioma inicial
 
+        # Añadir estas líneas después de la inicialización de otras variables
+        self.pending_renames = 0
+        self.exit_requested = False
+        
+        # Añadir este protocolo para controlar el cierre de la ventana
+        self.protocol("WM_DELETE_WINDOW", self.on_closing)
+
         # Frame principal
         self.main_frame = ctk.CTkFrame(self, corner_radius=15)
         self.main_frame.pack(padx=20, pady=20, fill="both", expand=True)
@@ -652,27 +659,50 @@ class AV1EncoderApp(ctk.CTk):
         self.append_log("Procesamiento cancelado por el usuario", "warning")
 
     def process_files(self, preset, initial_vmaf, device):
+        # Inicializar diccionario para mapeo de archivos
+        self.file_mapping = None
+        
         total_files = len(self.selected_files)
         for i, file_path in enumerate(self.selected_files):
             if self.stop_processing:
                 break
+                
             filename = os.path.basename(file_path)
             self.append_log(f"Procesando archivo ({i+1}/{total_files}): {filename}", "process")
-            processed_ok = self.process_single_file(file_path, preset, initial_vmaf, device)
+            
+            # Verificar si el archivo tiene caracteres especiales
+            if any(char in filename for char in ['«', '»', '・', '～', '…', ''', ''', '"', '"', '—']):
+                # Crear copia con nombre simplificado
+                preprocessed_file = self.preprocess_file_name(file_path)
+                processed_ok = self.process_single_file(preprocessed_file, preset, initial_vmaf, device)
+            else:
+                # Procesar directamente si no tiene caracteres especiales
+                processed_ok = self.process_single_file(file_path, preset, initial_vmaf, device)
             
             # Verificar que tenemos toda la información necesaria para el renombrado
             if processed_ok and self.last_processed_file:
                 vmaf_value = self.last_vmaf_value if self.last_vmaf_value else str(initial_vmaf)
                 preset_value = self.last_preset_value if self.last_preset_value else preset
                 
+                # Incrementar contador de renombrados pendientes
+                self.pending_renames += 1
+                
                 self.append_log(
-                    f"Programando renombrado en 15 segundos con VMAF {vmaf_value} y Preset {preset_value}",
+                    f"⏱️ Programando renombrado en 15 segundos con VMAF {vmaf_value} y Preset {preset_value}",
                     "info"
                 )
                 threading.Timer(
                     15.0, self.rename_file_with_vmaf,
                     args=[self.last_processed_file, vmaf_value, preset_value]
                 ).start()
+                
+            # Limpiar archivos temporales si es necesario
+            if self.file_mapping and os.path.exists(self.file_mapping['simplified_path']):
+                try:
+                    # No eliminar el archivo simplificado hasta después del renombrado
+                    pass
+                except:
+                    self.append_log("No se pudo eliminar el archivo temporal", "warning")
 
             # Actualizar el progreso total
             self.update_progress_total((i + 1) / total_files)
@@ -686,35 +716,134 @@ class AV1EncoderApp(ctk.CTk):
 
     def rename_file_with_vmaf(self, output_file, vmaf_value, preset):
         try:
-            if not output_file:
-                self.append_log("No se pudo renombrar: ruta de archivo vacía", "error")
-                return False
-            if not os.path.exists(output_file):
-                self.append_log(f"No se pudo renombrar: {output_file} no existe", "error")
-                return False
+            # Buscar el archivo más reciente
             directory = os.path.dirname(output_file)
-            filename = os.path.basename(output_file)
-            base, ext = os.path.splitext(filename)
-            if "-VMAF" in base:
-                base = base.split("-VMAF")[0]
-            if "-P" in base:
-                base = base.split("-P")[0]
-            new_filename = f"{base}-VMAF{int(float(vmaf_value))}-P{preset}{ext}"
-            new_path = os.path.join(directory, new_filename)
-            self.append_log(f"Intentando renombrar: {output_file} -> {new_path}", "info")
-            if os.path.exists(new_path):
-                self.append_log("El archivo destino ya existe, intentando eliminar", "warning")
-                os.remove(new_path)
-            shutil.move(output_file, new_path)
-            self.append_log(f"✅ Archivo renombrado correctamente: {new_filename}", "rename")
-            return True
-        except PermissionError:
-            self.append_log("Error de permisos al renombrar. Intentando de nuevo en 5 segundos", "error")
-            threading.Timer(5.0, self.rename_file_with_vmaf, args=[output_file, vmaf_value, preset]).start()
-            return False
+            self.append_log(f"Buscando archivo más reciente en: {directory}", "info")
+            
+            # Esperamos primero a que se complete la escritura del archivo
+            time.sleep(3)
+            
+            # Buscar el archivo AV1 más reciente
+            av1_files = []
+            for file in os.listdir(directory):
+                if file.endswith('.av1.mkv'):
+                    file_path = os.path.join(directory, file)
+                    mod_time = os.path.getmtime(file_path)
+                    av1_files.append((file_path, mod_time, file))
+                    self.append_log(f"Encontrado archivo AV1: {file}", "debug")
+            
+            if not av1_files:
+                self.append_log("No se encontraron archivos .av1.mkv en el directorio", "error")
+                self.pending_renames -= 1
+                return False
+            
+            # Ordenar por tiempo (el más reciente primero)
+            av1_files.sort(key=lambda x: x[1], reverse=True)
+            newest_file_path = av1_files[0][0]
+            newest_file_name = av1_files[0][2]
+            
+            self.append_log(f"Usando archivo más reciente: {newest_file_name}", "success")
+            
+            # Determinar el nombre base para el resultado final
+            if self.file_mapping:
+                # Si tenemos un mapeo de archivo original, usarlo para el nombre final
+                original_name = self.file_mapping['original_name']
+                name_base, _ = os.path.splitext(original_name)
+                self.append_log(f"Usando nombre original: {name_base}", "info")
+            else:
+                # Si no hay mapeo, usar el nombre del archivo procesado
+                name_base, _ = os.path.splitext(newest_file_name)
+                if name_base.endswith('.av1'):
+                    name_base = name_base[:-4]
+                
+                # Limpiar cualquier sufijo VMAF existente
+                if "-VMAF" in name_base:
+                    name_base = name_base.split("-VMAF")[0]
+            
+            # Crear el nombre final con VMAF y Preset
+            final_name = f"{name_base}.av1-VMAF{int(float(vmaf_value))}-P{preset}.mkv"
+            final_path = os.path.join(directory, final_name)
+            
+            self.append_log(f"Renombrando a: {final_name}", "info")
+            
+            # Renombrar el archivo
+            try:
+                if os.path.exists(final_path):
+                    os.remove(final_path)
+                    self.append_log("Archivo destino existente eliminado", "info")
+                
+                shutil.move(newest_file_path, final_path)
+                self.append_log(f"✅ Archivo renombrado con éxito a: {final_name}", "success")
+                
+                # Limpiar archivos temporales si existen
+                if self.file_mapping and os.path.exists(self.file_mapping['simplified_path']):
+                    try:
+                        os.remove(self.file_mapping['simplified_path'])
+                        self.append_log("Archivo temporal eliminado", "info")
+                    except:
+                        self.append_log("No se pudo eliminar el archivo temporal", "warning")
+                
+                self.pending_renames -= 1
+                return True
+            except Exception as e:
+                self.append_log(f"Error al renombrar: {str(e)}", "error")
+                self.pending_renames -= 1
+                return False
+                
         except Exception as e:
-            self.append_log(f"Error al renombrar archivo: {str(e)}", "error")
+            self.append_log(f"Error general en renombrado: {str(e)}", "error")
+            self.pending_renames -= 1
             return False
+    
+    def similar_filenames(self, name1, name2):
+        """
+        Compara dos nombres de archivo para determinar si son similares,
+        especialmente útil para manejar caracteres especiales como « y »
+        """
+        # Eliminar extensiones para comparar solo nombres base
+        base1 = os.path.splitext(name1)[0]
+        base2 = os.path.splitext(name2)[0]
+        
+        # Normalizar caracteres especiales (convertir acentos, etc.)
+        # Podría ser necesario usar unicodedata pero por simplicidad primero intentamos así
+        
+        # 1. Verificar longitud similar
+        if abs(len(base1) - len(base2)) > 3:
+            return False
+            
+        # 2. Buscar caracteres especiales comunes en nombres de anime
+        special_chars = ['«', '»', '・', '～', '…', ''', ''', '"', '"', '—']
+        for char in special_chars:
+            if char in base1 or char in base2:
+                # Si alguno contiene caracter especial, flexibilizar comparación
+                return self.flexible_comparison(base1, base2)
+        
+        # 3. Para casos donde difieren solo en números
+        if all(c1.isdigit() == c2.isdigit() for c1, c2 in zip(base1, base2)):
+            digits_only1 = ''.join(c for c in base1 if c.isdigit())
+            digits_only2 = ''.join(c for c in base2 if c.isdigit())
+            if digits_only1 == digits_only2:
+                # Verificar que el resto del texto es igual
+                text1 = ''.join(c for c in base1 if not c.isdigit())
+                text2 = ''.join(c for c in base2 if not c.isdigit())
+                return text1 == text2
+                
+        # 4. Comparación simple
+        return base1 in base2 or base2 in base1
+
+    def flexible_comparison(self, name1, name2):
+        """Comparación más flexible para nombres con caracteres especiales"""
+        # Eliminar caracteres problemáticos y comparar
+        chars_to_remove = ['«', '»', '・', '～', '…', ''', ''', '"', '"', '—', 'Â', ' ']
+        clean1 = name1
+        clean2 = name2
+        
+        for c in chars_to_remove:
+            clean1 = clean1.replace(c, '')
+            clean2 = clean2.replace(c, '')
+        
+        # Si después de la limpieza son similares
+        return clean1 == clean2 or clean1 in clean2 or clean2 in clean1
 
     def clean_mkv_file(self, file_path):
         """Elimina los attachments de un archivo MKV pero preserva capítulos y metadatos esenciales"""
@@ -841,11 +970,25 @@ class AV1EncoderApp(ctk.CTk):
                         match = re.search(r'encoding\s+(.+?\.av1\.mkv)', line)
                         if match:
                             output_path = match.group(1).strip()
+                            
+                            # Intentar normalizar la codificación
+                            try:
+                                # Intentar diferentes codificaciones
+                                for encoding in ['utf-8', 'latin1', 'cp1252']:
+                                    try:
+                                        output_path = output_path.encode(encoding).decode('utf-8')
+                                        break
+                                    except:
+                                        continue
+                            except:
+                                pass
+                                
                             if os.path.isabs(output_path):
                                 output_file = output_path
                             else:
                                 dir_name = os.path.dirname(input_file)
                                 output_file = os.path.join(dir_name, output_path)
+                                
                             self.append_log(f"Archivo de salida detectado: {output_file}", "info")
                     
                     # Detección VMAF final
@@ -1183,6 +1326,19 @@ class AV1EncoderApp(ctk.CTk):
                         match = re.search(r'encoding\s+(.+?\.av1\.mkv)', line)
                         if match:
                             output_path = match.group(1).strip()
+                            
+                            # Intentar normalizar la codificación
+                            try:
+                                # Intentar diferentes codificaciones
+                                for encoding in ['utf-8', 'latin1', 'cp1252']:
+                                    try:
+                                        output_path = output_path.encode(encoding).decode('utf-8')
+                                        break
+                                    except:
+                                        continue
+                            except:
+                                pass
+                                
                             if os.path.isabs(output_path):
                                 output_file = output_path
                             else:
@@ -1346,6 +1502,65 @@ class AV1EncoderApp(ctk.CTk):
         if match:
             return match.group(1)
         return None
+
+    # Añadir esta nueva función para manejar el cierre
+    def on_closing(self):
+        if self.pending_renames > 0:
+            self.exit_requested = True
+            mb.showinfo(
+                "Tareas pendientes",
+                f"Hay {self.pending_renames} renombrado(s) pendiente(s).\n"
+                f"El programa se cerrará automáticamente cuando finalicen."
+            )
+            
+            # Desactiva el botón de cierre y cambia el título para indicar estado
+            self.title(f"AB-AV1 GUI - Esperando {self.pending_renames} renombrado(s) pendiente(s)...")
+            
+            # Programa una verificación periódica
+            self.check_pending_tasks()
+        else:
+            # No hay tareas pendientes, cierra normalmente
+            self.destroy()
+            
+    def check_pending_tasks(self):
+        if self.pending_renames <= 0:
+            self.destroy()  # Cierra la aplicación si no hay tareas pendientes
+        else:
+            # Verifica cada segundo
+            self.after(1000, self.check_pending_tasks)
+
+    def preprocess_file_name(self, file_path):
+        """
+        Crea una copia del archivo reemplazando « por [ y » por ]
+        y mantiene el resto del nombre intacto
+        """
+        original_dir = os.path.dirname(file_path)
+        original_name = os.path.basename(file_path)
+        
+        # Reemplazar ÚNICAMENTE las comillas angulares por corchetes
+        simplified_name = original_name.replace('«', '[').replace('»', ']')
+        
+        # Verificar si el nombre cambió
+        if simplified_name == original_name:
+            return file_path  # No es necesario crear copia
+        
+        # Crear la ruta para el archivo con nombre modificado
+        preprocessed_file = os.path.join(original_dir, simplified_name)
+        
+        # Copiar el archivo
+        self.append_log(f"Preparando archivo para procesamiento...", "info")
+        shutil.copy2(file_path, preprocessed_file)
+        self.append_log(f"Archivo copiado como: {simplified_name}", "success")
+        
+        # Almacenar la relación entre el archivo original y el simplificado
+        self.file_mapping = {
+            'original_path': file_path,
+            'original_name': original_name,
+            'simplified_path': preprocessed_file,
+            'simplified_name': simplified_name
+        }
+        
+        return preprocessed_file
 
 if __name__ == "__main__":
     app = AV1EncoderApp()
