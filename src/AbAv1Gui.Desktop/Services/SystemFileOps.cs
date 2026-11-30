@@ -28,6 +28,11 @@ public sealed partial class SystemFileOps : IFileOps
     private static partial bool GetDiskFreeSpaceExW(string directory, out ulong available, out ulong total, out ulong free);
     public void EnsureDirectory(string path) => Directory.CreateDirectory(path);
 
+    public void DeleteDirectory(string path)
+    {
+        if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+    }
+
     public string TempDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "ab-av1-gui");
