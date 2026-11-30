@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:AbAv1Gui.Desktop.Services"
+             xmlns:vm="using:AbAv1Gui.Desktop.ViewModels"
+             xmlns:c="using:AbAv1Gui.Desktop.Controls"
+             x:Class="AbAv1Gui.Desktop.Views.QueueView"
+             x:DataType="vm:QueueViewModel"
+             DragDrop.AllowDrop="True">
+  <UserControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource VineCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Barra de acciones -->
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <Button Content="{l:Tr queue.addFiles}" Click="OnAddFiles" Margin="0,0,8,8" />
+      <Button Content="{l:Tr queue.addFolder}" Click="OnAddFolder" Margin="0,0,16,8" />
+      <Button Content="{l:Tr queue.start}" Command="{Binding StartCommand}" Classes="Flat Accent" Margin="0,0,8,8"
+              IsVisible="{Binding !IsRunning}" />
+      <Button Content="{l:Tr queue.pauseAfter}" Command="{Binding PauseAfterCurrentCommand}" Margin="0,0,8,8"
+              IsVisible="{Binding IsRunning}" />
+      <ToggleButton Content="{l:Tr queue.pauseNow}" IsChecked="{Binding IsHardPaused, Mode=OneWay}"
+                    Command="{Binding TogglePauseCommand}" Margin="0,0,8,8" IsVisible="{Binding IsRunning}" />
+      <Button Content="{l:Tr queue.stop}" Command="{Binding StopCommand}" Margin="0,0,16,8" IsVisible="{Binding IsRunning}" />
+      <Button Content="{l:Tr queue.retryFailed}" Command="{Binding RetryFailedCommand}" Margin="0,0,8,8" />
+      <Button Content="{l:Tr queue.clearFinished}" Command="{Binding ClearFinishedCommand}" Margin="0,0,16,8" />
+      <TextBlock Text="{l:Tr queue.postAction}" VerticalAlignment="Center" Margin="0,0,8,8" />
+      <ComboBox ItemsSource="{Binding PostActionChoices}" SelectedItem="{Binding SelectedPostAction}" MinWidth="150" Margin="0,0,0,8" />
+    </WrapPanel>
+
+    <!-- Cuenta atrás de la acción final -->
+    <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,12"
+            IsVisible="{Binding PostActionCountdown, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="{l:Tr queue.cancel}" Command="{Binding CancelPostActionCommand}" />
+        <TextBlock Text="{Binding PostCountdownText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <!-- En curso -->
+    <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,12">
+      <Grid ColumnDefinitions="*,280" RowDefinitions="Auto,Auto,Auto,Auto">
+        <TextBlock Text="{l:Tr queue.current}" Opacity="0.6" />
+        <TextBlock Grid.Row="1" Text="{Binding CurrentName, FallbackValue=''}" FontSize="17" FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis" Margin="0,4,12,0" />
+        <StackPanel Grid.Row="2" Spacing="6" Margin="0,8,12,0">
+          <TextBlock Text="{Binding CurrentStatus}" Foreground="{DynamicResource VinePrimaryBrush}" />
+          <ProgressBar Value="{Binding Percent}" Maximum="100" Height="8" Foreground="{DynamicResource VinePrimaryBrush}" />
+          <TextBlock Text="{Binding Speed}" Opacity="0.75" />
+          <TextBlock Text="{Binding CurrentQuality}" Opacity="0.75" />
+          <TextBlock Text="{l:Tr queue.pauseAfterRequested}" IsVisible="{Binding PauseAfterCurrentRequested}"
+                     Foreground="{DynamicResource VinePrimaryVariantBrush}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Grid.RowSpan="3" Spacing="4">
+          <TextBlock Text="{Binding TargetText}" Opacity="0.6" HorizontalAlignment="Right" />
+          <c:CrfVmafChart Points="{Binding ChartPoints}" Target="{Binding TargetVmaf}" Height="130" />
+        </StackPanel>
+        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding TotalText}" Margin="0,10,0,0" FontWeight="SemiBold" />
+      </Grid>
+    </Border>
+
+    <!-- Lista -->
+    <Grid>
+      <TextBlock Text="{l:Tr queue.dropHint}" Opacity="0.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 IsVisible="{Binding !Items.Count}" />
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:QueueRowViewModel">
+              <Border Classes="card" Padding="12,8" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="28,*,Auto">
+                  <TextBlock Text="{Binding Icon}" FontSize="16" VerticalAlignment="Center"
+                             Foreground="{DynamicResource VinePrimaryBrush}" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Folder}" />
+                    <TextBlock Opacity="0.7" TextWrapping="Wrap">
+                      <Run Text="{Binding StateText}" />
+                      <Run Text=" · " />
+                      <Run Text="{Binding Detail}" />
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Content="↑" ToolTip.Tip="{l:Tr queue.up}" Padding="8,2"
+                            Command="{Binding $parent[ItemsControl].((vm:QueueViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding}" />
+                    <Button Content="↓" ToolTip.Tip="{l:Tr queue.down}" Padding="8,2"
+                            Command="{Binding $parent[ItemsControl].((vm:QueueViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding}" />
+                    <Button Content="📄" ToolTip.Tip="{l:Tr queue.openLog}" Padding="8,2" Click="OnOpenLog" />
+                    <Button Content="✕" ToolTip.Tip="{l:Tr queue.remove}" Padding="8,2"
+                            Command="{Binding $parent[ItemsControl].((vm:QueueViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

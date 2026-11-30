@@ -1,0 +1,122 @@
+using AbAv1Gui.Core.Settings;
+using AbAv1Gui.Core.Tools;
+using AbAv1Gui.Desktop.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AbAv1Gui.Desktop.ViewModels;
+
+public sealed record ThemeOption(string Key, string Display) { public override string ToString() => Display; }
+public sealed record Choice<T>(T Value, string Display) { public override string ToString() => Display; }
+
+/// <summary>Página Ajustes: cada cambio se guarda al momento; tema e idioma se aplican en vivo.</summary>
+public sealed partial class SettingsViewModel : ObservableObject
+{
+    private readonly AppSettings _s;
+    private readonly Action _save;
+    private readonly Action _applyLook;
+
+    public SettingsViewModel(AppSettings settings, Action save, Action applyLook)
+    {
+        _s = settings;
+        _save = save;
+        _applyLook = applyLook;
+        RefreshTexts();
+        Localizer.Instance.LanguageChanged += RefreshTexts;
+    }
+
+    [ObservableProperty] private IReadOnlyList<ThemeOption> _themes = [];
+    [ObservableProperty] private IReadOnlyList<Choice<string>> _themeModes = [];
+    [ObservableProperty] private IReadOnlyList<Choice<ProcessPriority>> _priorities = [];
+    [ObservableProperty] private IReadOnlyList<Choice<FloorExhaustedAction>> _floorActions = [];
+    [ObservableProperty] private string _toolVersions = "";
+
+    public IReadOnlyList<Choice<string>> Languages { get; } = [new("es", "Español"), new("en", "English")];
+
+    // ── Perfil ──
+    public decimal Preset { get => _s.Profile.Preset; set => SetProfile(_s.Profile with { Preset = (int)value }); }
+    public decimal MinVmaf { get => (decimal)_s.Profile.MinVmaf; set => SetProfile(_s.Profile with { MinVmaf = (double)value }); }
+    public decimal MaxEncodedPercent { get => _s.Profile.MaxEncodedPercent; set => SetProfile(_s.Profile with { MaxEncodedPercent = (int)value }); }
+    public decimal VmafFloorDelta { get => (decimal)_s.Profile.VmafFloorDelta; set => SetProfile(_s.Profile with { VmafFloorDelta = (double)value }); }
+    public decimal FilmGrain { get => _s.Profile.FilmGrain; set => SetProfile(_s.Profile with { FilmGrain = (int)value }); }
+    public bool AudioOpus { get => _s.Profile.Audio == AudioMode.Opus; set => SetProfile(_s.Profile with { Audio = value ? AudioMode.Opus : AudioMode.Copy }); }
+    public bool DownmixStereo { get => _s.Profile.DownmixStereo; set => SetProfile(_s.Profile with { DownmixStereo = value }); }
+    public Choice<FloorExhaustedAction>? FloorAction
+    {
+        get => FloorActions.FirstOrDefault(c => c.Value == _s.Profile.OnFloorExhausted);
+        set { if (value is not null) SetProfile(_s.Profile with { OnFloorExhausted = value.Value }); }
+    }
+
+    // ── Salida ──
+    public string OutputTemplate { get => _s.OutputTemplate; set => Set(() => _s.OutputTemplate = string.IsNullOrWhiteSpace(value) ? new AppSettings().OutputTemplate : value); }
+    public bool Mirror { get => _s.Destination == OutputDestination.Mirror; set => Set(() => _s.Destination = value ? OutputDestination.Mirror : OutputDestination.SameFolder); }
+    public string? MirrorRoot { get => _s.MirrorRoot; set => Set(() => _s.MirrorRoot = Blank(value)); }
+    public bool TrashOriginals { get => _s.TrashOriginals; set => Set(() => _s.TrashOriginals = value); }
+
+    // ── Sistema ──
+    public string? TempDir { get => _s.TempDir; set => Set(() => _s.TempDir = Blank(value)); }
+    public decimal Threads { get => _s.Threads ?? 0; set => Set(() => _s.Threads = value > 0 ? (int)value : null); }
+    public string? ToolsDir { get => _s.ToolsDir; set { Set(() => _s.ToolsDir = Blank(value)); RefreshTools(); } }
+    public Choice<ProcessPriority>? Priority
+    {
+        get => Priorities.FirstOrDefault(c => c.Value == _s.Priority);
+        set { if (value is not null) Set(() => _s.Priority = value.Value); }
+    }
+
+    // ── Apariencia ──
+    public Choice<string>? Language
+    {
+        get => Languages.FirstOrDefault(c => c.Value == _s.Language);
+        set
+        {
+            if (value is null || value.Value == _s.Language) return;
+            Set(() => _s.Language = value.Value);
+            Localizer.Instance.SetLanguage(value.Value);
+        }
+    }
+
+    public ThemeOption? Theme
+    {
+        get => Themes.FirstOrDefault(t => t.Key == _s.Theme);
+        set { if (value is not null && value.Key != _s.Theme) { Set(() => _s.Theme = value.Key); _applyLook(); } }
+    }
+
+    public Choice<string>? ThemeMode
+    {
+        get => ThemeModes.FirstOrDefault(m => m.Value == _s.ThemeMode);
+        set { if (value is not null && value.Value != _s.ThemeMode) { Set(() => _s.ThemeMode = value.Value); _applyLook(); } }
+    }
+
+    public void RefreshTools()
+    {
+        ToolVersions = string.Join('\n', Enum.GetValues<Tool>().Select(t =>
+            BinaryLocator.Find(t, _s.ToolsDir) is { } path
+                ? $"{BinaryLocator.FileName(t)}: {BinaryLocator.Version(path) ?? "?"} — {path}"
+                : $"{BinaryLocator.FileName(t)}: {Localizer.Instance["settings.toolMissing"]}"));
+    }
+
+    private void RefreshTexts()
+    {
+        var l = Localizer.Instance;
+        Themes = [new(VineThemes.SystemKey, $"🖥️ {l["theme.system"]}"),
+            .. VineThemes.All.Select(t => new ThemeOption(t.Key, $"{t.Icon} {l[$"theme.{t.Key}"]} · {l[$"themeGroup.{t.Group}"]}"))];
+        ThemeModes = [new("native", l["settings.modeNative"]), new("light", l["settings.modeLight"]), new("dark", l["settings.modeDark"])];
+        Priorities = [new(ProcessPriority.Normal, l["settings.priorityNormal"]), new(ProcessPriority.BelowNormal, l["settings.priorityBelow"]),
+            new(ProcessPriority.Idle, l["settings.priorityIdle"])];
+        FloorActions = [new(FloorExhaustedAction.Skip, l["settings.floorSkip"]), new(FloorExhaustedAction.UseBest, l["settings.floorUseBest"])];
+        OnPropertyChanged(nameof(Theme));
+        OnPropertyChanged(nameof(ThemeMode));
+        OnPropertyChanged(nameof(Priority));
+        OnPropertyChanged(nameof(FloorAction));
+    }
+
+    private void SetProfile(EncodeProfile profile) => Set(() => _s.Profile = profile);
+
+    private void Set(Action change)
+    {
+        change();
+        _save();
+        OnPropertyChanged(string.Empty);
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

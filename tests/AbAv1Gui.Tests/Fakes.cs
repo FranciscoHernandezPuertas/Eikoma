@@ -55,10 +55,13 @@ internal sealed class FakeTools(FakeFiles files) : IToolRunner
             }
             case Tool.AbAv1 when args[0] == "encode":
             {
+                // Como ab-av1 0.12: escribe en ".tmp.ab-av1-encoding.<salida>" y renombra al terminar.
                 var output = After(args, "-o");
-                files.Files[output] = TwoMiB;
+                var temp = Path.Combine(Path.GetDirectoryName(output) ?? "", ".tmp.ab-av1-encoding." + Path.GetFileName(output));
+                files.Files[temp] = TwoMiB;
                 if (DuringEncode is not null) await DuringEncode(ct);
                 ct.ThrowIfCancellationRequested();
+                files.Move(temp, output);
                 var (exit, stderr) = EncodeResults.Count > 0
                     ? EncodeResults.Dequeue()
                     : (0, AbAv1ParserTests.Fixture("encode-stderr.txt"));

@@ -26,6 +26,10 @@ public static class OutputNaming
     public static string PartialPathFor(string finalPath) =>
         Path.Combine(Path.GetDirectoryName(finalPath) ?? "", Path.GetFileNameWithoutExtension(finalPath) + ".partial.mkv");
 
+    /// <summary>ab-av1 0.12 escribe en este archivo y lo renombra a la salida al terminar; un corte lo deja huérfano.</summary>
+    public static string AbAv1TempFor(string outputPath) =>
+        Path.Combine(Path.GetDirectoryName(outputPath) ?? "", ".tmp.ab-av1-encoding." + Path.GetFileName(outputPath));
+
     public static string OutputDirectory(QueueItem item, AppSettings s)
     {
         var sourceDir = Path.GetDirectoryName(Path.GetFullPath(item.SourcePath))!;

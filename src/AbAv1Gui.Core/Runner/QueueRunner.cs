@@ -241,7 +241,9 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
 
     private void DeleteTemps(QueueItem item, bool keepCleaned = false)
     {
-        if (item.PartialPath is { } partial && files.Exists(partial)) files.Delete(partial);
+        if (item.PartialPath is { } partial)
+            foreach (var path in new[] { partial, OutputNaming.AbAv1TempFor(partial) }.Where(files.Exists))
+                files.Delete(path);
         item.PartialPath = null;
         if (keepCleaned) return;
         if (item.CleanedInputPath is { } cleaned && files.Exists(cleaned)) files.Delete(cleaned);

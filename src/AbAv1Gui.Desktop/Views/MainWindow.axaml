@@ -1,7 +1,53 @@
 <sukiUi:SukiWindow xmlns="https://github.com/avaloniaui"
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:sukiUi="clr-namespace:SukiUI.Controls;assembly=SukiUI"
+                   xmlns:l="using:AbAv1Gui.Desktop.Services"
+                   xmlns:vm="using:AbAv1Gui.Desktop.ViewModels"
+                   xmlns:views="using:AbAv1Gui.Desktop.Views"
                    x:Class="AbAv1Gui.Desktop.Views.MainWindow"
+                   x:DataType="vm:ShellViewModel"
                    Title="AB-AV1 GUI" Icon="avares://AbAv1Gui/icon.ico"
-                   Width="1100" Height="760" MinWidth="720" MinHeight="520">
+                   Width="1120" Height="780" MinWidth="760" MinHeight="540"
+                   Background="{DynamicResource VineWindowBackgroundBrush}">
+  <Grid ColumnDefinitions="210,*">
+    <!-- Barra lateral -->
+    <Border Grid.Column="0" Background="{DynamicResource VineCardBrush}"
+            BorderBrush="{DynamicResource VineBorderBrush}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="12,16">
+        <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="6,0,0,18">
+          <TextBlock Text="AB-AV1" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource VinePrimaryBrush}" />
+          <TextBlock Text="GUI 2.0" Opacity="0.6" />
+        </StackPanel>
+        <ListBox SelectedIndex="{Binding PageIndex}" Background="Transparent">
+          <ListBoxItem>
+            <TextBlock Text="{l:Tr nav.queue}" FontSize="15" />
+          </ListBoxItem>
+          <ListBoxItem>
+            <TextBlock Text="{l:Tr nav.settings}" FontSize="15" />
+          </ListBoxItem>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- Contenido -->
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Top" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
+              Background="{DynamicResource VinePrimarySoftBrush}" Padding="16,10">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="✕" Click="OnDismissNotice" Padding="8,2" />
+          <TextBlock Text="{Binding Notice}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </DockPanel>
+      </Border>
+      <ContentControl Content="{Binding CurrentPage}" Margin="20,16">
+        <ContentControl.DataTemplates>
+          <DataTemplate DataType="vm:QueueViewModel">
+            <views:QueueView />
+          </DataTemplate>
+          <DataTemplate DataType="vm:SettingsViewModel">
+            <views:SettingsView />
+          </DataTemplate>
+        </ContentControl.DataTemplates>
+      </ContentControl>
+    </DockPanel>
+  </Grid>
 </sukiUi:SukiWindow>

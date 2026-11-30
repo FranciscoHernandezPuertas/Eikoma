@@ -30,7 +30,7 @@ public sealed class EncodeQueue
         foreach (var item in Items.Where(i => i.State is ItemState.Searching or ItemState.Encoding or ItemState.Verifying))
         {
             item.State = ItemState.Pending;
-            if (item.PartialPath is { } partial) toDelete.Add(partial);
+            if (item.PartialPath is { } partial) toDelete.AddRange([partial, Naming.OutputNaming.AbAv1TempFor(partial)]);
             if (item.CleanedInputPath is { } cleaned) toDelete.Add(cleaned);
             item.PartialPath = null;
             item.CleanedInputPath = null;

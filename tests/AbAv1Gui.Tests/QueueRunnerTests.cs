@@ -170,6 +170,8 @@ public class QueueRunnerTests
         Assert.Equal(49.75, rig.Item.FoundCrf);
         Assert.Null(rig.Item.PartialPath);
         Assert.False(rig.Files.Exists(Partial));
+        Assert.False(rig.Files.Exists(Path.Combine(Dir, ".tmp.ab-av1-encoding.Ep 1.av1-VMAF80-P8.partial.mkv")));
+        Assert.Empty(rig.Files.Files.Keys.Where(k => k.Contains(".tmp.ab-av1-encoding.")));
         Assert.Equal(0, rig.Finished);
     }
 

@@ -28,7 +28,7 @@ public class EncodeQueueTests
 
         var toDelete = q.NormalizeOnStartup();
 
-        Assert.Equal(["x.partial.mkv", "a.clean.mkv"], toDelete);
+        Assert.Equal(["x.partial.mkv", ".tmp.ab-av1-encoding.x.partial.mkv", "a.clean.mkv"], toDelete);
         Assert.Equal(ItemState.Pending, item.State);
         Assert.Equal(28, item.FoundCrf);
         Assert.Null(item.PartialPath);
