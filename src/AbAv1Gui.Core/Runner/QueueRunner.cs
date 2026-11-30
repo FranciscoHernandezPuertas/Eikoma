@@ -41,8 +41,17 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
             }
 
             var s = settings();
-            var outDir = OutputNaming.OutputDirectory(item, s);
-            if (files.FreeBytes(outDir) < item.SourceSize * 1.2)
+            string outDir;
+            try
+            {
+                outDir = OutputNaming.OutputDirectory(item, s);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                Finish(item, ItemState.Failed, $"reason.exception|{e.Message}");
+                continue;
+            }
+            if (FreeBytesOrNull(outDir) is { } free && free < item.SourceSize * 1.2)
             {
                 Log?.Invoke(item, $"log.lowDisk|{outDir}");
                 IsPaused = true;
@@ -58,6 +67,13 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
                 return;
             }
         }
+    }
+
+    /// <summary>null si el SO no sabe decirlo (p. ej. ciertas rutas de red): entonces no se pausa por espacio.</summary>
+    private long? FreeBytesOrNull(string dir)
+    {
+        try { return files.FreeBytes(dir); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
     }
 
     private async Task ProcessAsync(QueueItem item, AppSettings s, CancellationToken ct)
@@ -187,19 +203,43 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
             return;
         }
 
-        // El nombre se recalcula por si otro archivo ocupó el destino mientras se codificaba.
-        var final = OutputNaming.FinalPath(item, s, item.FoundVmaf ?? item.TargetVmaf, p => p != partial && files.Exists(p));
-        files.Move(partial, final);
-        item.PartialPath = null;
+        // El nombre se recalcula por si otro archivo ocupó el destino mientras se codificaba;
+        // si aun así el renombrado choca con algo, se reintenta una vez con un nombre nuevo.
+        string? final = null;
+        string? moveError = null;
+        for (var attempt = 0; attempt < 2 && final is null; attempt++)
+        {
+            var candidate = OutputNaming.FinalPath(item, s, item.FoundVmaf ?? item.TargetVmaf, p => p != partial && files.Exists(p));
+            try
+            {
+                files.Move(partial, candidate);
+                final = candidate;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                moveError = e.Message;
+            }
+        }
+        item.PartialPath = null; // desde aquí nada debe borrar la salida verificada
+        if (final is null)
+        {
+            Finish(item, ItemState.Failed, $"reason.moveFailed|{partial}|{moveError}");
+            return;
+        }
+
         item.OutputPath = final;
         item.OutputSize = files.Size(final);
-        if (s.TrashOriginals)
-        {
-            try { files.Trash(item.SourcePath); }
-            catch (Exception ex) { Log?.Invoke(item, $"log.trashFailed|{ex.Message}"); }
-        }
         DeleteTemps(item);
-        Finish(item, ItemState.Done, null);
+        Finish(item, ItemState.Done, null); // guardado antes de tocar el original
+
+        if (!s.TrashOriginals) return;
+        if (item.OutputSize >= item.SourceSize)
+        {
+            Log?.Invoke(item, "log.keptBigger");
+            return;
+        }
+        try { files.Trash(item.SourcePath); }
+        catch (Exception ex) { Log?.Invoke(item, $"log.trashFailed|{ex.Message}"); }
     }
 
     private async Task<string> ProbeJsonAsync(string path, CancellationToken ct)
@@ -214,8 +254,9 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
     {
         Log?.Invoke(item, "log.cleaning");
         var s = settings();
+        // El Id va en el nombre: dos "Episode 01.mkv" de carpetas distintas nunca comparten copia.
         var cleaned = Path.Combine(s.TempDir ?? files.TempDir(),
-            Path.GetFileNameWithoutExtension(item.SourcePath) + ".clean" + Path.GetExtension(item.SourcePath));
+            $"{Path.GetFileNameWithoutExtension(item.SourcePath)}.{item.Id:N}.clean{Path.GetExtension(item.SourcePath)}");
         string format;
         try { format = MediaVerifier.Parse(await ProbeJsonAsync(item.SourcePath, ct)).FormatName.Split(',')[0]; }
         catch (Exception ex) when (ex is not OperationCanceledException) { format = "matroska"; }
@@ -252,6 +293,8 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
 
     private void Finish(QueueItem item, ItemState state, string? reason)
     {
+        // Un estado final no deja temporales (copias limpias de tamaño completo, parciales).
+        if (state != ItemState.Done) DeleteTemps(item);
         item.Reason = reason;
         item.FinishedAt = DateTimeOffset.Now;
         Set(item, state);

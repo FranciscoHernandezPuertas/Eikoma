@@ -8,13 +8,31 @@ internal sealed class FakeFiles : IFileOps
     public readonly Dictionary<string, long> Files = new();
     public readonly List<string> Trashed = new();
     public long Free = long.MaxValue;
+    public bool FreeBytesThrows;
+    /// <summary>Renombrados finales (parcial → nombre final) que fallan antes de funcionar.</summary>
+    public int FinalMoveFailures;
+    public readonly HashSet<string> Locked = new();
+    public Action<string>? OnTrash;
 
     public bool Exists(string path) => Files.ContainsKey(path);
     public long Size(string path) => Files[path];
-    public void Delete(string path) => Files.Remove(path);
-    public void Move(string from, string to) { Files[to] = Files[from]; Files.Remove(from); }
-    public long FreeBytes(string directory) => Free;
-    public void Trash(string path) { Trashed.Add(path); Files.Remove(path); }
+    public void Delete(string path)
+    {
+        if (Locked.Contains(path)) throw new IOException($"en uso: {path}");
+        Files.Remove(path);
+    }
+    public void Move(string from, string to)
+    {
+        if (from.Contains(".partial.") && !to.Contains(".partial.") && FinalMoveFailures > 0)
+        {
+            FinalMoveFailures--;
+            throw new IOException("destino ocupado");
+        }
+        Files[to] = Files[from];
+        Files.Remove(from);
+    }
+    public long FreeBytes(string directory) => FreeBytesThrows ? throw new ArgumentException("UNC") : Free;
+    public void Trash(string path) { OnTrash?.Invoke(path); Trashed.Add(path); Files.Remove(path); }
     public void EnsureDirectory(string path) { }
     public string TempDir() => "TMP";
 }

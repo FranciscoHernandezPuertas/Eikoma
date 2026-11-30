@@ -1,6 +1,7 @@
 using System.Globalization;
 using AbAv1Gui.Core.Persistence;
 using AbAv1Gui.Core.Queue;
+using AbAv1Gui.Core.Runner;
 using AbAv1Gui.Core.Settings;
 using AbAv1Gui.Core.Tools;
 using AbAv1Gui.Desktop.Services;
@@ -35,14 +36,32 @@ public partial class App : Application
         }
 
         _settings = _settingsStore.Load(() => new AppSettings());
-        _queue = _queueStore.Load(() => new EncodeQueue());
         Localizer.Instance.SetLanguage(_settings.Language);
         ApplyLook();
+
+        if (Program.InstanceLock is null)
+        {
+            // Otra instancia ya gestiona la cola: abrir una segunda pisaría queue.json y sus temporales.
+            desktop.MainWindow = new SukiUI.Controls.SukiWindow
+            {
+                Title = "AB-AV1 GUI", Width = 420, SizeToContent = Avalonia.Controls.SizeToContent.Height,
+                Content = new Avalonia.Controls.TextBlock
+                {
+                    Text = Localizer.Instance["dialog.alreadyRunning"], Margin = new Thickness(24),
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                },
+            };
+            base.OnFrameworkInitializationCompleted();
+            return;
+        }
+
+        _queue = _queueStore.Load(() => new EncodeQueue());
         _theme.WatchSystemTheme(() => { if (_settings.Theme == VineThemes.SystemKey) ApplyLook(); });
 
         // Lo que quedó a medias de la sesión anterior vuelve a Pendiente; sus temporales se borran.
         var files = new SystemFileOps();
-        foreach (var path in _queue.NormalizeOnStartup().Where(files.Exists)) files.Delete(path);
+        // Si alguno sigue en uso se deja: el escáner ignora los .partial y el arranque no se bloquea.
+        TempCleaner.TryDeleteAll(files, _queue.NormalizeOnStartup());
         SaveQueue();
 
         var queueVm = new QueueViewModel(_queue, () => _settings, new ProcessToolRunner(() => _settings), files, SaveQueue,

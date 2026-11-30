@@ -11,6 +11,7 @@ public sealed partial class ProcessToolRunner(Func<AppSettings> settings) : IToo
 {
     private const int TailLines = 50;
     private readonly HashSet<Process> _running = new();
+    private volatile bool _paused;
 
     public async Task<ToolResult> RunAsync(Tool tool, IReadOnlyList<string> args, Action<string>? onStdout,
         Action<string>? onStderr, CancellationToken ct)
@@ -35,8 +36,9 @@ public sealed partial class ProcessToolRunner(Func<AppSettings> settings) : IToo
         }
     }
 
-    public void SuspendAll() { foreach (var p in Snapshot()) ProcessTree.Suspend(p.Id); }
-    public void ResumeAll() { foreach (var p in Snapshot()) ProcessTree.Resume(p.Id); }
+    // La pausa también vale para los procesos que arranquen mientras dura (entre búsqueda y codificación).
+    public void SuspendAll() { _paused = true; foreach (var p in Snapshot()) ProcessTree.Suspend(p.Id); }
+    public void ResumeAll() { _paused = false; foreach (var p in Snapshot()) ProcessTree.Resume(p.Id); }
 
     private Process[] Snapshot() { lock (_running) return _running.ToArray(); }
 
@@ -79,7 +81,9 @@ public sealed partial class ProcessToolRunner(Func<AppSettings> settings) : IToo
             // Terminó antes de cambiar la prioridad o el SO no lo permite: no es motivo de fallo.
         }
 
+        if (OperatingSystem.IsWindows()) KillOnCloseJob.Assign(p);
         lock (_running) _running.Add(p);
+        if (_paused) ProcessTree.Suspend(p.Id);
         var stdout = new List<string>();
         var tail = new Queue<string>();
         var readOut = Pump(p.StandardOutput, line => { lock (stdout) stdout.Add(line); onStdout?.Invoke(line); });

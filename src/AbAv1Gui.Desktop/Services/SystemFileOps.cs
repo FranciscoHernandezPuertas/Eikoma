@@ -12,7 +12,20 @@ public sealed partial class SystemFileOps : IFileOps
     /// <summary>Solo se usa con temporales propios (.partial.mkv, .clean.*).</summary>
     public void Delete(string path) => File.Delete(path);
     public void Move(string from, string to) => File.Move(from, to, overwrite: false);
-    public long FreeBytes(string directory) => new DriveInfo(Path.GetPathRoot(Path.GetFullPath(directory))!).AvailableFreeSpace;
+    /// <summary>En Windows vale también para rutas UNC (\\NAS\share), donde DriveInfo lanza.</summary>
+    public long FreeBytes(string directory)
+    {
+        var full = Path.GetFullPath(directory);
+        if (OperatingSystem.IsWindows())
+            return GetDiskFreeSpaceExW(full, out var available, out _, out _)
+                ? (long)available
+                : throw new IOException($"GetDiskFreeSpaceEx {Marshal.GetLastPInvokeError()} para {full}");
+        return new DriveInfo(Path.GetPathRoot(full)!).AvailableFreeSpace;
+    }
+
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetDiskFreeSpaceExW(string directory, out ulong available, out ulong total, out ulong free);
     public void EnsureDirectory(string path) => Directory.CreateDirectory(path);
 
     public string TempDir()

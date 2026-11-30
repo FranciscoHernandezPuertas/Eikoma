@@ -18,10 +18,21 @@ public static partial class LibraryScanner
 
     public static IReadOnlyList<string> Scan(string folder, IReadOnlySet<string> doneSources)
     {
-        var result = new List<string>();
-        foreach (var dir in Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories).Prepend(folder))
+        // Sin carpetas ocultas ni de sistema ($RECYCLE.BIN, System Volume Information…) y sin
+        // fallar en las que no se pueden leer: añadir la raíz de un disco es un caso normal.
+        var options = new EnumerationOptions
         {
-            var files = Directory.EnumerateFiles(dir).Select(Path.GetFileName).OfType<string>().ToList();
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
+        };
+        var recursive = new EnumerationOptions
+        {
+            IgnoreInaccessible = true, RecurseSubdirectories = true, AttributesToSkip = options.AttributesToSkip,
+        };
+        var result = new List<string>();
+        foreach (var dir in Directory.EnumerateDirectories(folder, "*", recursive).Prepend(folder))
+        {
+            var files = Directory.EnumerateFiles(dir, "*", options).Select(Path.GetFileName).OfType<string>().ToList();
             var doneBases = files.Select(f => FinalOutput().Match(f)).Where(m => m.Success && !TempOutput().IsMatch(m.Value))
                 .Select(m => m.Groups["base"].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
             result.AddRange(files

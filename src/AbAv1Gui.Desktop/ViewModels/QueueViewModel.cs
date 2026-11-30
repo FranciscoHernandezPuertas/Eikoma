@@ -70,6 +70,7 @@ public sealed partial class QueueViewModel : ObservableObject
     private CancellationTokenSource? _cts;
     private bool _postCancelled;
     private bool _queueFinished;
+    private int _finishedThisRun;
     private Guid? _currentId;
 
     public QueueViewModel(EncodeQueue queue, Func<AppSettings> settings, IToolRunner tools, IFileOps files, Action persist,
@@ -85,6 +86,7 @@ public sealed partial class QueueViewModel : ObservableObject
         Runner.ItemChanged += item => _ui(() => OnItemChanged(item));
         Runner.Event += (item, e) => _ui(() => OnEvent(item, e));
         Runner.QueueFinished += () => _queueFinished = true;
+        Runner.ItemChanged += item => { if (item.IsTerminal) _finishedThisRun++; };
         Localizer.Instance.LanguageChanged += () => _ui(RefreshTexts);
         RefreshTexts();
     }
@@ -175,7 +177,9 @@ public sealed partial class QueueViewModel : ObservableObject
 
     public void AddFolder(string folder)
     {
-        var done = _queue.Items.Where(i => i.State == ItemState.Done).Select(i => i.SourcePath).ToHashSet();
+        // Las salidas también cuentan: con una plantilla propia el escáner no las reconoce por el nombre.
+        var done = _queue.Items.Where(i => i.State == ItemState.Done)
+            .SelectMany(i => new[] { i.SourcePath, i.OutputPath }).OfType<string>().ToHashSet();
         foreach (var path in LibraryScanner.Scan(folder, done))
             _queue.Add(path, folder, _settings().Profile, new FileInfo(path).Length);
         _persist();
@@ -189,6 +193,7 @@ public sealed partial class QueueViewModel : ObservableObject
         IsRunning = true;
         IsHardPaused = false;
         _queueFinished = false;
+        _finishedThisRun = 0;
         _cts = new CancellationTokenSource();
         try
         {
@@ -201,7 +206,8 @@ public sealed partial class QueueViewModel : ObservableObject
             CurrentStatus = Localizer.Instance[Runner.IsPaused ? "queue.paused" : "queue.idle"];
             Refresh();
         }
-        if (_queueFinished)
+        // "Iniciar" con la cola vacía no debe apagar el equipo: solo si esta ejecución terminó algo.
+        if (_queueFinished && _finishedThisRun > 0)
         {
             Notice?.Invoke(string.Format(CultureInfo.InvariantCulture, Localizer.Instance["queue.finished"], SavedText));
             if (_settings().PostAction != PostQueueAction.None) await RunPostActionAsync(_settings().PostAction);
@@ -294,7 +300,8 @@ public sealed partial class QueueViewModel : ObservableObject
 
     private void OnItemChanged(QueueItem item)
     {
-        if (item.State == ItemState.Searching && _currentId != item.Id)
+        // Un archivo reanudado con CRF va directo a Codificando: también pasa a ser el actual.
+        if (item.State is ItemState.Searching or ItemState.Encoding or ItemState.Verifying && _currentId != item.Id)
         {
             _currentId = item.Id;
             ChartPoints.Clear();

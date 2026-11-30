@@ -113,8 +113,8 @@ public class QueueRunnerTests
         await rig.Runner.RunAsync(CancellationToken.None);
 
         Assert.Equal(ItemState.Done, rig.Item.State);
-        var cleaned = Path.Combine("TMP", "Ep 1.clean.mkv");
-        Assert.Equal(cleaned, rig.Tools.CallsOf("-y").First()[^1]);
+        var cleaned = rig.Tools.CallsOf("-y").First()[^1];
+        Assert.Matches(@"^TMP[\\/]Ep 1\.[0-9a-f]{32}\.clean\.mkv$", cleaned);
         Assert.Equal(2, rig.Tools.CallsOf("crf-search").Count());
         Assert.Equal(cleaned, rig.Tools.CallsOf("encode").Last()[2]);
         Assert.False(rig.Files.Exists(cleaned));
@@ -206,5 +206,87 @@ public class QueueRunnerTests
         rig.Runner.ResumeNow();
         Assert.False(rig.Runner.IsPaused);
         Assert.Equal(0, rig.Tools.Suspended);
+    }
+
+    [Fact]
+    public async Task FreeBytesThrows_StillProcesses()
+    {
+        var rig = new Rig();
+        rig.Files.FreeBytesThrows = true;
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.Done, rig.Item.State);
+    }
+
+    [Fact]
+    public async Task SameNamedSources_GetDistinctCleanedCopies_DeletedWhenFailed()
+    {
+        var rig = new Rig();
+        var other = Path.Combine(Dir, "S2", "Ep 1.mkv");
+        rig.Files.Files[other] = SourceSize;
+        rig.Queue.Add(other, Dir, rig.Settings.Profile, SourceSize);
+        for (var i = 0; i < 4; i++) rig.Tools.EncodeResults.Enqueue((1, ["Could not write header for output file #0"]));
+
+        await rig.Runner.RunAsync(CancellationToken.None);
+
+        var cleanedPaths = rig.Tools.CallsOf("-y").Select(a => a[^1]).Distinct().ToList();
+        Assert.Equal(2, cleanedPaths.Count);
+        Assert.All(rig.Queue.Items, i => Assert.Equal(ItemState.Failed, i.State));
+        Assert.Empty(rig.Files.Files.Keys.Where(k => k.Contains(".clean.")));
+    }
+
+    [Fact]
+    public async Task FinalMoveFails_KeepsVerifiedOutputOnDisk()
+    {
+        var rig = new Rig();
+        rig.Files.FinalMoveFailures = 2;
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.Failed, rig.Item.State);
+        Assert.StartsWith("reason.moveFailed", rig.Item.Reason);
+        Assert.True(rig.Files.Exists(Partial));
+    }
+
+    [Fact]
+    public async Task FinalMoveFailsOnce_RetriesWithFreshName()
+    {
+        var rig = new Rig();
+        rig.Files.FinalMoveFailures = 1;
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        Assert.True(rig.Files.Exists(rig.Item.OutputPath!));
+    }
+
+    [Fact]
+    public async Task Done_IsPersistedBeforeTrash()
+    {
+        var rig = new Rig();
+        rig.Settings.TrashOriginals = true;
+        ItemState? stateAtTrash = null;
+        var persistedAtTrash = 0;
+        rig.Files.OnTrash = _ => { stateAtTrash = rig.Item.State; persistedAtTrash = rig.Persisted; };
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.Done, stateAtTrash);
+        Assert.Equal(rig.Persisted, persistedAtTrash);
+    }
+
+    [Fact]
+    public async Task OutputBiggerThanSource_KeepsOriginal()
+    {
+        var rig = new Rig();
+        rig.Settings.TrashOriginals = true;
+        rig.Item.SourceSize = FakeTools.TwoMiB - 1;
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        Assert.Empty(rig.Files.Trashed);
+    }
+
+    [Fact]
+    public void TryDeleteAll_SkipsLockedFiles_AndReportsThem()
+    {
+        var files = new FakeFiles();
+        files.Files["a"] = 1;
+        files.Files["b"] = 1;
+        files.Locked.Add("a");
+        Assert.Equal(["a"], TempCleaner.TryDeleteAll(files, ["a", "b", "missing"]));
+        Assert.False(files.Exists("b"));
     }
 }

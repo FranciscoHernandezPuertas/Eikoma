@@ -1,5 +1,6 @@
 {
   "app.title": "AB-AV1 GUI",
+  "dialog.alreadyRunning": "AB-AV1 GUI ya está abierto. Cierra esta ventana y usa la otra.",
   "dialog.cancel": "Cancelar",
   "dialog.closeAfterCurrent": "Terminar este archivo y cerrar",
   "dialog.closeMessage": "¿Qué hacemos con el archivo en curso?",
@@ -13,6 +14,7 @@
   "dialog.resumeMessage": "Quedan {0} archivos pendientes de la última sesión.",
   "dialog.resumeTitle": "Cola sin terminar",
   "log.cleaning": "Quitando adjuntos y metadatos problemáticos…",
+  "log.keptBigger": "La salida no es más pequeña que el original: el original se conserva",
   "log.lowDisk": "Poco espacio libre en {0}: cola en pausa",
   "log.lowerVmaf": "Reintentando con VMAF {0}",
   "log.trashFailed": "No se pudo enviar el original a la papelera: {0}",
@@ -52,6 +54,7 @@
   "reason.cleanFailed": "No se pudieron quitar los adjuntos",
   "reason.exception": "Error inesperado: {0}",
   "reason.exitCode": "Código {0}: {1}",
+  "reason.moveFailed": "No se pudo dar el nombre final; la salida verificada sigue en {0} ({1})",
   "reason.noOutput": "ab-av1 terminó sin generar el archivo",
   "reason.notWorth": "Tamaño previsto {0} %: no compensa",
   "reason.verifyDuration": "Duración distinta: original {0} s, salida {1} s",

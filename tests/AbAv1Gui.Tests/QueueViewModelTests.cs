@@ -23,6 +23,14 @@ public class QueueViewModelTests
                 async _ => { Delays++; if (OnDelay is not null) await OnDelay(Delays); },
                 action => action());
         }
+
+        /// <summary>Un archivo que la cola procesará (la acción final solo corre si se terminó algo).</summary>
+        public void AddPending(string name = "x.mkv")
+        {
+            var source = Path.Combine(Path.GetTempPath(), "abav1-vm", name);
+            Files.Files[source] = 10;
+            Queue.Add(source, Path.GetDirectoryName(source)!, new EncodeProfile(), 10);
+        }
     }
 
     [Fact]
@@ -46,6 +54,7 @@ public class QueueViewModelTests
     public async Task PostAction_CountsDownFrom60_AndCancelPreventsExecute()
     {
         var rig = new Rig();
+        rig.AddPending();
         rig.Settings.PostAction = PostQueueAction.Shutdown;
         int? seen = null;
         rig.OnDelay = n =>
@@ -65,6 +74,7 @@ public class QueueViewModelTests
     public async Task PostAction_ExecutesAfter60Seconds()
     {
         var rig = new Rig();
+        rig.AddPending();
         rig.Settings.PostAction = PostQueueAction.Sleep;
         await rig.Vm.StartAsync();
         Assert.Equal(60, rig.Delays);
@@ -86,5 +96,45 @@ public class QueueViewModelTests
         Assert.Equal(ItemState.Done, rig.Vm.Items.Single().State);
         Assert.Equal(1, rig.Vm.TotalDone);
         Assert.False(rig.Vm.IsRunning);
+    }
+
+    [Fact]
+    public void AddFolder_SkipsOutputsOfDoneItems_WithCustomTemplate()
+    {
+        var dir = Directory.CreateTempSubdirectory("abav1-vm-").FullName;
+        foreach (var f in new[] { "a.mkv", "a_av1.mkv" }) File.WriteAllBytes(Path.Combine(dir, f), [1]);
+        var rig = new Rig();
+        var done = rig.Queue.Add(Path.Combine(dir, "a.mkv"), dir, new EncodeProfile(), 1);
+        done.State = ItemState.Done;
+        done.OutputPath = Path.Combine(dir, "a_av1.mkv");
+
+        rig.Vm.AddFolder(dir);
+
+        Assert.Single(rig.Queue.Items);
+    }
+
+    [Fact]
+    public async Task ResumedItemWithCrf_BecomesCurrent()
+    {
+        var rig = new Rig();
+        var source = Path.Combine(Path.GetTempPath(), "abav1-vm", "resumed.mkv");
+        rig.Files.Files[source] = 10;
+        rig.Queue.Add(source, Path.GetDirectoryName(source)!, new EncodeProfile(), 10).FoundCrf = 30;
+        string? nameWhileEncoding = null;
+        rig.Vm.Runner.ItemChanged += i => { if (i.State == ItemState.Encoding) nameWhileEncoding = rig.Vm.CurrentName; };
+
+        await rig.Vm.StartAsync();
+
+        Assert.Equal("resumed.mkv", nameWhileEncoding);
+    }
+
+    [Fact]
+    public async Task Start_WithNothingPending_DoesNotRunPostAction()
+    {
+        var rig = new Rig();
+        rig.Settings.PostAction = PostQueueAction.Shutdown;
+        await rig.Vm.StartAsync();
+        Assert.Equal(0, rig.Delays);
+        Assert.Empty(rig.Executed);
     }
 }

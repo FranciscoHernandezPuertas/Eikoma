@@ -40,4 +40,17 @@ public class LibraryScannerTests
         var found = LibraryScanner.Scan(dir, new HashSet<string> { Path.Combine(dir, "a.mkv") });
         Assert.Equal([Path.Combine(dir, "sub", "b.mkv")], found);
     }
+
+    [Fact]
+    public void Scan_SkipsHiddenAndSystemFolders()
+    {
+        var dir = Folder("a.mkv", Path.Combine(".hidden", "b.mkv"), Path.Combine("bin", "c.mkv"));
+        if (OperatingSystem.IsWindows())
+        {
+            new DirectoryInfo(Path.Combine(dir, "bin")).Attributes |= FileAttributes.Hidden | FileAttributes.System;
+            new DirectoryInfo(Path.Combine(dir, ".hidden")).Attributes |= FileAttributes.Hidden;
+        }
+        var found = LibraryScanner.Scan(dir, new HashSet<string>()).Select(Path.GetFileName);
+        Assert.Equal(OperatingSystem.IsWindows() ? ["a.mkv"] : ["a.mkv", "c.mkv"], found);
+    }
 }
