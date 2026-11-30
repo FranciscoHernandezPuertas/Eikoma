@@ -1,0 +1,2 @@
+{"crf":49.75,"from_cache":false,"predicted_encode_percent":9.510527883301025,"predicted_encode_seconds":1.0,"predicted_encode_size":2252161,"type":"sample-encode-done","vmaf":80.06023406982422}
+{"crf":49.75,"from_cache":false,"predicted_encode_percent":9.510527883301025,"predicted_encode_seconds":1.0,"predicted_encode_size":2252161,"type":"crf-search-done","vmaf":80.06023406982422}

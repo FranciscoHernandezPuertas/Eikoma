@@ -1,0 +1,7 @@
+{"crf":37.5,"from_cache":false,"predicted_encode_percent":39.67785714303799,"predicted_encode_seconds":1.0,"predicted_encode_size":9396000,"type":"sample-encode-done","vmaf":88.48056030273438}
+{"crf":18.0,"from_cache":false,"predicted_encode_percent":162.20937479666267,"predicted_encode_seconds":2.0,"predicted_encode_size":38412340,"type":"sample-encode-done","vmaf":95.77111053466797}
+{"crf":20.0,"from_cache":false,"predicted_encode_percent":150.52569580289833,"predicted_encode_seconds":1.0,"predicted_encode_size":35645561,"type":"sample-encode-done","vmaf":95.46305847167969}
+{"crf":21.25,"from_cache":false,"predicted_encode_percent":144.16180633333033,"predicted_encode_seconds":1.0,"predicted_encode_size":34138546,"type":"sample-encode-done","vmaf":95.42293548583984}
+{"crf":22.25,"from_cache":false,"predicted_encode_percent":139.31983999193866,"predicted_encode_seconds":1.0,"predicted_encode_size":32991934,"type":"sample-encode-done","vmaf":95.02595520019531}
+{"crf":22.5,"from_cache":false,"predicted_encode_percent":138.20932179709385,"predicted_encode_seconds":1.0,"predicted_encode_size":32728956,"type":"sample-encode-done","vmaf":94.91834259033203}
+{"message":"Failed to find a suitable crf","type":"crf-search-error"}
