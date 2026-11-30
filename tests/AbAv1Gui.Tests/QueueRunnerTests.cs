@@ -1,0 +1,208 @@
+using System.Globalization;
+using AbAv1Gui.Core.Queue;
+using AbAv1Gui.Core.Runner;
+using AbAv1Gui.Core.Settings;
+
+namespace AbAv1Gui.Tests;
+
+public class QueueRunnerTests
+{
+    private static readonly string Dir = Path.Combine(Path.GetTempPath(), "abav1-runner");
+    private static readonly string Source = Path.Combine(Dir, "Ep 1.mkv");
+    private static readonly string Final = Path.Combine(Dir, "Ep 1.av1-VMAF80-P8.mkv");
+    private static readonly string Partial = Path.Combine(Dir, "Ep 1.av1-VMAF80-P8.partial.mkv");
+    private const long SourceSize = 100 * 1024 * 1024;
+
+    private sealed class Rig
+    {
+        public readonly EncodeQueue Queue = new();
+        public readonly FakeFiles Files = new();
+        public readonly FakeTools Tools;
+        public readonly AppSettings Settings = new();
+        public readonly List<ItemState> States = new();
+        public readonly QueueRunner Runner;
+        public int Persisted;
+        public int Finished;
+
+        public Rig(int items = 1)
+        {
+            Tools = new FakeTools(Files);
+            for (var i = 0; i < items; i++)
+            {
+                var path = i == 0 ? Source : Path.Combine(Dir, $"Ep {i + 1}.mkv");
+                Files.Files[path] = SourceSize;
+                Queue.Add(path, Dir, Settings.Profile, SourceSize);
+            }
+            Runner = new QueueRunner(Queue, () => Settings, Tools, Files, () => Persisted++);
+            Runner.ItemChanged += item => { if (item.SourcePath == Source) States.Add(item.State); };
+            Runner.QueueFinished += () => Finished++;
+        }
+
+        public QueueItem Item => Queue.Items[0];
+    }
+
+    private static string[] Samples(double vmaf, double percent) =>
+    [
+        "{\"crf\":30.0,\"from_cache\":false,\"predicted_encode_percent\":" + percent.ToString(CultureInfo.InvariantCulture) +
+        ",\"predicted_encode_seconds\":1.0,\"predicted_encode_size\":1000,\"type\":\"sample-encode-done\",\"vmaf\":" +
+        vmaf.ToString(CultureInfo.InvariantCulture) + "}",
+        "{\"message\":\"Failed to find a suitable crf\",\"type\":\"crf-search-error\"}",
+    ];
+
+    [Fact]
+    public async Task HappyPath_SearchEncodeVerify_RenamesAndPersistsEachState()
+    {
+        var rig = new Rig();
+        await rig.Runner.RunAsync(CancellationToken.None);
+
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        Assert.Equal([ItemState.Searching, ItemState.Encoding, ItemState.Verifying, ItemState.Done], rig.States.Distinct());
+        Assert.True(rig.Persisted >= 4);
+        Assert.True(rig.Files.Exists(Final));
+        Assert.False(rig.Files.Exists(Partial));
+        Assert.Equal(Final, rig.Item.OutputPath);
+        Assert.Equal(FakeTools.TwoMiB, rig.Item.OutputSize);
+        Assert.Equal(49.75, rig.Item.FoundCrf);
+        Assert.Equal(["encode", "-i", Source, "--crf", "49.75", "--preset", "8", "-o", Partial], rig.Tools.CallsOf("encode").Single());
+        Assert.True(rig.Files.Exists(Source));
+    }
+
+    [Fact]
+    public async Task ResumedItemWithCrf_SkipsSearch()
+    {
+        var rig = new Rig();
+        rig.Item.FoundCrf = 28;
+        rig.Item.FoundVmaf = 95.2;
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Empty(rig.Tools.CallsOf("crf-search"));
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        Assert.EndsWith("Ep 1.av1-VMAF95-P8.mkv", rig.Item.OutputPath);
+    }
+
+    [Fact]
+    public async Task VmafNotReached_RetriesDownToFloor_ThenSkips()
+    {
+        var rig = new Rig();
+        rig.Tools.CrfSearch = _ => Samples(90, 30);
+        await rig.Runner.RunAsync(CancellationToken.None);
+        var targets = rig.Tools.CallsOf("crf-search").Select(a => a[a.ToList().IndexOf("--min-vmaf") + 1]);
+        Assert.Equal(["95", "94", "93", "92"], targets);
+        Assert.Equal(ItemState.Skipped, rig.Item.State);
+        Assert.Equal("reason.vmafNotReached|92", rig.Item.Reason);
+        Assert.Empty(rig.Tools.CallsOf("encode"));
+    }
+
+    [Fact]
+    public async Task TooBig_NotWorth_KeepsOriginal()
+    {
+        var rig = new Rig();
+        rig.Tools.CrfSearch = _ => Samples(96, 120);
+        rig.Settings.TrashOriginals = true;
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.NotWorth, rig.Item.State);
+        Assert.Single(rig.Tools.CallsOf("crf-search"));
+        Assert.True(rig.Files.Exists(Source));
+        Assert.Empty(rig.Files.Trashed);
+    }
+
+    [Fact]
+    public async Task MetadataError_CleansAndRetries_ThenDone()
+    {
+        var rig = new Rig();
+        rig.Tools.EncodeResults.Enqueue((1, ["Could not write header for output file #0"]));
+        await rig.Runner.RunAsync(CancellationToken.None);
+
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        var cleaned = Path.Combine("TMP", "Ep 1.clean.mkv");
+        Assert.Equal(cleaned, rig.Tools.CallsOf("-y").First()[^1]);
+        Assert.Equal(2, rig.Tools.CallsOf("crf-search").Count());
+        Assert.Equal(cleaned, rig.Tools.CallsOf("encode").Last()[2]);
+        Assert.False(rig.Files.Exists(cleaned));
+        Assert.Null(rig.Item.CleanedInputPath);
+    }
+
+    [Fact]
+    public async Task VerifyFails_DeletesPartial_MarksFailed()
+    {
+        var rig = new Rig();
+        rig.Tools.OutputProbe = rig.Tools.SourceProbe.Replace("\"codec_type\": \"subtitle\"", "\"codec_type\": \"data\"");
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.Failed, rig.Item.State);
+        Assert.StartsWith("reason.verifyStreams", rig.Item.Reason);
+        Assert.False(rig.Files.Exists(Partial));
+        Assert.False(rig.Files.Exists(Final));
+        Assert.True(rig.Files.Exists(Source));
+    }
+
+    [Fact]
+    public async Task Trash_OnlyWhenEnabledAndVerified()
+    {
+        var off = new Rig();
+        await off.Runner.RunAsync(CancellationToken.None);
+        Assert.Empty(off.Files.Trashed);
+
+        var on = new Rig();
+        on.Settings.TrashOriginals = true;
+        await on.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal([Source], on.Files.Trashed);
+    }
+
+    [Fact]
+    public async Task PauseAfterCurrent_StopsBeforeNextItem()
+    {
+        var rig = new Rig(items: 3);
+        rig.Runner.ItemChanged += i => { if (i.State == ItemState.Encoding) rig.Runner.PauseAfterCurrent = true; };
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal([ItemState.Done, ItemState.Pending, ItemState.Pending], rig.Queue.Items.Select(i => i.State));
+        Assert.True(rig.Runner.IsPaused);
+        Assert.False(rig.Runner.PauseAfterCurrent);
+        Assert.Equal(0, rig.Finished);
+    }
+
+    [Fact]
+    public async Task Cancel_DuringEncode_RevertsToPendingAndDeletesPartial()
+    {
+        var rig = new Rig();
+        using var cts = new CancellationTokenSource();
+        rig.Tools.DuringEncode = _ => { cts.Cancel(); return Task.CompletedTask; };
+        await rig.Runner.RunAsync(cts.Token);
+        Assert.Equal(ItemState.Pending, rig.Item.State);
+        Assert.Equal(49.75, rig.Item.FoundCrf);
+        Assert.Null(rig.Item.PartialPath);
+        Assert.False(rig.Files.Exists(Partial));
+        Assert.Equal(0, rig.Finished);
+    }
+
+    [Fact]
+    public async Task LowDisk_PausesWithoutTouchingItem()
+    {
+        var rig = new Rig();
+        rig.Files.Free = 110 * 1024 * 1024; // < 100 MiB × 1,2
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.Pending, rig.Item.State);
+        Assert.Empty(rig.Tools.Calls);
+        Assert.True(rig.Runner.IsPaused);
+        Assert.Equal(0, rig.Finished);
+    }
+
+    [Fact]
+    public async Task QueueFinished_RaisedOnlyWhenNothingPending()
+    {
+        var rig = new Rig(items: 2);
+        await rig.Runner.RunAsync(CancellationToken.None);
+        Assert.All(rig.Queue.Items, i => Assert.Equal(ItemState.Done, i.State));
+        Assert.Equal(1, rig.Finished);
+    }
+
+    [Fact]
+    public void PauseNow_SuspendsTools()
+    {
+        var rig = new Rig();
+        rig.Runner.PauseNow();
+        Assert.True(rig.Runner.IsPaused);
+        Assert.Equal(1, rig.Tools.Suspended);
+        rig.Runner.ResumeNow();
+        Assert.False(rig.Runner.IsPaused);
+        Assert.Equal(0, rig.Tools.Suspended);
+    }
+}
