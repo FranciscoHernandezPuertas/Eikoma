@@ -33,6 +33,16 @@
       <Border Classes="card">
         <StackPanel>
           <TextBlock Classes="h" Text="{l:Tr settings.profile}" />
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.encodeMode}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" MinWidth="260" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.decode}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding DecodeModes}" SelectedItem="{Binding SelectedDecode}" MinWidth="260" /></Grid>
+          <TextBlock Text="{Binding ModeWarning}" TextWrapping="Wrap" Foreground="{DynamicResource VinePrimaryVariantBrush}"
+                     IsVisible="{Binding ModeWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,4,0,6" />
+          <DockPanel Margin="0,2,0,10">
+            <Button DockPanel.Dock="Right" Content="{l:Tr settings.redetect}" Command="{Binding RedetectCommand}" Padding="10,2" />
+            <TextBlock Text="{Binding GpuInfo}" Opacity="0.7" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+          </DockPanel>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.preset}" VerticalAlignment="Center" />
             <NumericUpDown Grid.Column="1" Value="{Binding Preset}" Minimum="0" Maximum="13" Increment="1" FormatString="0" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.minVmaf}" VerticalAlignment="Center" />

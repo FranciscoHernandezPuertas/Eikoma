@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AbAv1Gui.Core.Gpu;
 using AbAv1Gui.Core.Naming;
 using AbAv1Gui.Core.Queue;
 using AbAv1Gui.Core.Runner;
@@ -41,7 +42,8 @@ public sealed partial class QueueRowViewModel(QueueItem item) : ObservableObject
         parts.Add(Item.OutputSize is { } output
             ? $"{Bytes(Item.SourceSize)} → {Bytes(output)} ({Math.Round(100.0 * output / Math.Max(1, Item.SourceSize))} %)"
             : Bytes(Item.SourceSize));
-        if (Item.FoundCrf is { } crf && Item.State != ItemState.Done) parts.Add($"CRF {crf.ToString(CultureInfo.InvariantCulture)}");
+        if (Item.FoundCrf is { } crf && Item.State != ItemState.Done)
+            parts.Add($"{(Item.Encoder is null ? "CRF" : "QP")} {crf.ToString(CultureInfo.InvariantCulture)}");
         Detail = string.Join(" · ", parts);
     }
 
@@ -72,17 +74,21 @@ public sealed partial class QueueViewModel : ObservableObject
     private bool _queueFinished;
     private int _finishedThisRun;
     private Guid? _currentId;
+    /// <summary>Se espera antes de arrancar la cola (detección de GPU): un archivo en modo GPU no debe fallar por llegar antes.</summary>
+    private readonly Func<Task>? _ready;
 
     public QueueViewModel(EncodeQueue queue, Func<AppSettings> settings, IToolRunner tools, IFileOps files, Action persist,
-        Action<PostQueueAction> executePower, Func<TimeSpan, Task> delay, Action<Action> ui)
+        Action<PostQueueAction> executePower, Func<TimeSpan, Task> delay, Action<Action> ui,
+        Func<GpuCapabilities>? gpu = null, Func<Task>? ready = null)
     {
+        _ready = ready;
         _queue = queue;
         _settings = settings;
         _persist = persist;
         _executePower = executePower;
         _delay = delay;
         _ui = ui;
-        Runner = new QueueRunner(queue, settings, tools, files, persist);
+        Runner = new QueueRunner(queue, settings, tools, files, persist, gpu);
         Runner.ItemChanged += item => _ui(() => OnItemChanged(item));
         Runner.Event += (item, e) => _ui(() => OnEvent(item, e));
         Runner.QueueFinished += () => _queueFinished = true;
@@ -115,6 +121,7 @@ public sealed partial class QueueViewModel : ObservableObject
     [ObservableProperty] private int _totalCount;
     [ObservableProperty] private string _savedText = "";
     [ObservableProperty] private int? _postActionCountdown;
+    [ObservableProperty] private string _chartAxis = "CRF";
 
     [ObservableProperty] private IReadOnlyList<Choice<PostQueueAction>> _postActionChoices = [];
 
@@ -191,6 +198,9 @@ public sealed partial class QueueViewModel : ObservableObject
     {
         if (IsRunning) return;
         IsRunning = true;
+        var needsGpu = _queue.Items.Any(i => i.State == ItemState.Pending
+            && (i.Profile.Mode != EncodeMode.Av1Cpu || i.Profile.Decode == DecodeMode.Gpu));
+        if (_ready is not null && needsGpu) await _ready();
         IsHardPaused = false;
         _queueFinished = false;
         _finishedThisRun = 0;
@@ -310,9 +320,10 @@ public sealed partial class QueueViewModel : ObservableObject
             CurrentName = Path.GetFileName(item.SourcePath);
         }
         TargetVmaf = item.TargetVmaf;
+        ChartAxis = item.Encoder is null ? "CRF" : "QP";
         CurrentStatus = Localizer.Instance[$"state.{item.State}"];
         if (item.FoundCrf is { } crf)
-            CurrentQuality = string.Format(CultureInfo.InvariantCulture, Localizer.Instance["queue.quality"], crf, item.FoundVmaf ?? 0,
+            CurrentQuality = string.Format(CultureInfo.InvariantCulture, Localizer.Instance["queue.quality"], ChartAxis, crf, item.FoundVmaf ?? 0,
                 Math.Round(item.PredictedPercent ?? 0));
         Items.FirstOrDefault(r => r.Item.Id == item.Id)?.Refresh();
         UpdateTotals();

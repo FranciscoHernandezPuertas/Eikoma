@@ -1,4 +1,5 @@
 using System.Globalization;
+using AbAv1Gui.Core.Gpu;
 using AbAv1Gui.Core.Persistence;
 using AbAv1Gui.Core.Queue;
 using AbAv1Gui.Core.Runner;
@@ -21,6 +22,8 @@ public partial class App : Application
     private readonly ThemeService _theme = new();
     private AppSettings _settings = new();
     private EncodeQueue _queue = new();
+    private GpuCapabilities? _gpu;
+    private Task _gpuDetection = Task.CompletedTask;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -64,9 +67,14 @@ public partial class App : Application
         TempCleaner.TryDeleteAll(files, _queue.NormalizeOnStartup());
         SaveQueue();
 
-        var queueVm = new QueueViewModel(_queue, () => _settings, new ProcessToolRunner(() => _settings), files, SaveQueue,
-            PowerActions.Execute, t => Task.Delay(t), a => Dispatcher.UIThread.Post(a));
-        var shell = new ShellViewModel(queueVm, new SettingsViewModel(_settings, SaveSettings, ApplyLook));
+        var tools = new ProcessToolRunner(() => _settings);
+        var settingsVm = new SettingsViewModel(_settings, SaveSettings, ApplyLook, () => _gpu, () => DetectGpu(tools));
+        _gpuDetection = DetectGpu(tools);
+        _gpuDetection.ContinueWith(_ => Dispatcher.UIThread.Post(settingsVm.RefreshGpu), TaskScheduler.Default);
+        var queueVm = new QueueViewModel(_queue, () => _settings, tools, files, SaveQueue,
+            PowerActions.Execute, t => Task.Delay(t), a => Dispatcher.UIThread.Post(a),
+            () => _gpu ?? GpuCapabilities.None, () => _gpuDetection);
+        var shell = new ShellViewModel(queueVm, settingsVm);
         queueVm.SettingsChanged += SaveSettings;
         queueVm.Notice += text => shell.Notice = text;
         queueVm.Runner.Log += AppendLog;
@@ -99,6 +107,20 @@ public partial class App : Application
         if (choice == 0) await queueVm.StartAsync();
         else if (choice == 1) queueVm.DiscardPending();
     }
+
+    /// <summary>Prueba real de la GPU en segundo plano (unos segundos); mientras tanto los modos GPU no se ofrecen.</summary>
+    private Task DetectGpu(ProcessToolRunner tools) => Task.Run(async () =>
+    {
+        try
+        {
+            _gpu = await GpuProbe.DetectAsync(tools, GpuNames.Get(),
+                Path.Combine(new SystemFileOps().TempDir(), $"gpu-probe-{Guid.NewGuid():N}.mkv"), CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            _gpu = GpuCapabilities.None; // sin ffmpeg o error inesperado: solo CPU
+        }
+    });
 
     private void ApplyLook() => _theme.Apply(_settings.Theme, _settings.ThemeMode);
     private void SaveSettings() => _settingsStore.Save(_settings);

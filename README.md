@@ -20,6 +20,10 @@ estás fuera. Hecha con .NET 10, Avalonia 12 y SukiUI, con las paletas de Vine O
   el original a la papelera, nunca lo borra de forma definitiva.
 - **Pausar al terminar el archivo actual**, pausa inmediata (suspende ab-av1 y ffmpeg), detener,
   y acción al acabar la cola (cerrar, suspender, hibernar o apagar) con 60 s para cancelarla.
+- **GPU opcional:** decodificación por GPU (si falla, sigue con CPU), AV1 por hardware (RTX 4000+, RX 7000+,
+  Arc) y un **modo rápido HEVC** (RTX 3000+, RX 6000+) con búsqueda de VMAF propia: muestras de 20 s, cada QP
+  medido con libvmaf, y los ajustes de máxima calidad de cada fabricante en 10 bits. La app averigua lo que
+  tu GPU puede hacer probándolo, no por su nombre.
 - Valores por defecto de ab-av1: **VMAF 95**, **tamaño máximo 80 %**, **preset 8**.
 - 68 temas de Vine Orb con su variante clara u oscura, en español e inglés.
 
@@ -61,9 +65,8 @@ AbAv1Gui.exe --resume
 
 ## Estado
 
-Este es el **hito 1 (núcleo)** del rediseño (`docs/superpowers/specs/`). Siguientes hitos:
+Hechos los **hitos 1 (núcleo)** y **2 (GPU)** del rediseño (`docs/superpowers/specs/`). Siguientes hitos:
 
-1. GPU: AV1/HEVC por hardware y búsqueda de calidad propia.
-2. Decoración de los temas temáticos.
-3. Instaladores y autoactualización.
-4. Extras: horario, carpetas vigiladas, avisos al móvil, comparador e historial.
+1. Decoración de los temas temáticos.
+2. Instaladores y autoactualización.
+3. Extras: horario, carpetas vigiladas, avisos al móvil, comparador e historial.

@@ -53,4 +53,11 @@ public class LibraryScannerTests
         var found = LibraryScanner.Scan(dir, new HashSet<string>()).Select(Path.GetFileName);
         Assert.Equal(OperatingSystem.IsWindows() ? ["a.mkv"] : ["a.mkv", "c.mkv"], found);
     }
+
+    [Fact]
+    public void Scan_SkipsOriginalsWithAv1GpuOutput()
+    {
+        var dir = Folder("a.mkv", "a.av1-VMAF95-Q120.mkv");
+        Assert.Empty(LibraryScanner.Scan(dir, new HashSet<string>()));
+    }
 }

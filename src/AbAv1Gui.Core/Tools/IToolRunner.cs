@@ -25,5 +25,7 @@ public interface IFileOps
     /// <summary>Envía a la papelera del SO. Nunca borra de forma definitiva; si no puede, lanza.</summary>
     void Trash(string path);
     void EnsureDirectory(string path);
+    /// <summary>Borra una carpeta temporal propia con todo su contenido; si no existe, no hace nada.</summary>
+    void DeleteDirectory(string path);
     string TempDir();
 }

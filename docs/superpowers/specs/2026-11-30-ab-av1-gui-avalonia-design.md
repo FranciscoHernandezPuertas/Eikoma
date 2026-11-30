@@ -188,11 +188,16 @@ cola, la gráfica y las reglas no distinguen entre rutas.
 **Ajustes de máxima calidad para hardware** (fijos, no expuestos como opción). Siempre
 10 bits (`p010le`, perfil `main10` en HEVC).
 
-- AMF: `-quality quality -rc cqp -qp_i/-qp_p/-qp_b Q -preanalysis 1 -vbaq 1
-  -high_motion_quality_boost_enable 1`, con B-frames donde la tarjeta los admita.
-- NVENC: `-preset p7 -tune hq -multipass fullres -rc constqp -qp Q -spatial_aq 1
-  -temporal_aq 1 -bf 4 -b_ref_mode middle`.
-- QSV: `-preset veryslow -global_quality Q -look_ahead 1`.
+- AMF: `-usage transcoding -quality quality -rc cqp -qp_i Q -qp_p Q -high_motion_quality_boost_enable 1`,
+  más `-qp_b Q` en AV1 (`hevc_amf` no lo admite).
+  - Medido en una RX 6950 XT: `-preanalysis` falla con 10 bits ("Invalid argument") y en 8 bits dio VMAF ~55
+    con el mismo tamaño.
+  - `-vbaq` lo desactiva el propio AMF con `-rc cqp`.
+- NVENC: `-preset p7 -tune hq -multipass fullres -rc constqp -qp Q -spatial-aq 1
+  -temporal-aq 1 -bf 4 -b_ref_mode middle` (nombres con guion, como los lista ffmpeg).
+- QSV: `-preset veryslow -global_quality Q`. `-look_ahead` no existe para `hevc_qsv` ni para `av1_qsv`
+  en ffmpeg.
+- La detección prueba cada codificador **con estos mismos ajustes**, no solo con `-c:v`.
 
 ### 7.4 GPU: detección y modos
 

@@ -59,7 +59,7 @@
         </StackPanel>
         <StackPanel Grid.Column="1" Grid.RowSpan="3" Spacing="4">
           <TextBlock Text="{Binding TargetText}" Opacity="0.6" HorizontalAlignment="Right" />
-          <c:CrfVmafChart Points="{Binding ChartPoints}" Target="{Binding TargetVmaf}" Height="130" />
+          <c:CrfVmafChart Points="{Binding ChartPoints}" Target="{Binding TargetVmaf}" AxisLabel="{Binding ChartAxis}" Height="130" />
         </StackPanel>
         <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding TotalText}" Margin="0,10,0,0" FontWeight="SemiBold" />
       </Grid>

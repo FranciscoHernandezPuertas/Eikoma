@@ -1,7 +1,9 @@
 using System.Globalization;
+using AbAv1Gui.Core.Gpu;
 using AbAv1Gui.Core.Queue;
 using AbAv1Gui.Core.Runner;
 using AbAv1Gui.Core.Settings;
+using AbAv1Gui.Core.Tools;
 
 namespace AbAv1Gui.Tests;
 
@@ -23,6 +25,7 @@ public class QueueRunnerTests
         public readonly QueueRunner Runner;
         public int Persisted;
         public int Finished;
+        public GpuCapabilities Caps = GpuCapabilities.None;
 
         public Rig(int items = 1)
         {
@@ -33,7 +36,7 @@ public class QueueRunnerTests
                 Files.Files[path] = SourceSize;
                 Queue.Add(path, Dir, Settings.Profile, SourceSize);
             }
-            Runner = new QueueRunner(Queue, () => Settings, Tools, Files, () => Persisted++);
+            Runner = new QueueRunner(Queue, () => Settings, Tools, Files, () => Persisted++, () => Caps);
             Runner.ItemChanged += item => { if (item.SourcePath == Source) States.Add(item.State); };
             Runner.QueueFinished += () => Finished++;
         }
@@ -288,5 +291,91 @@ public class QueueRunnerTests
         files.Locked.Add("a");
         Assert.Equal(["a"], TempCleaner.TryDeleteAll(files, ["a", "b", "missing"]));
         Assert.False(files.Exists("b"));
+    }
+
+    [Fact]
+    public async Task HevcGpu_SearchesQpWithSamples_EncodesWithFfmpeg_Done()
+    {
+        var rig = new Rig();
+        rig.Caps = new GpuCapabilities(["hevc_amf"], null, []);
+        rig.Item.Profile = rig.Item.Profile with { Mode = EncodeMode.HevcGpu };
+
+        await rig.Runner.RunAsync(CancellationToken.None);
+
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        Assert.Equal("hevc_amf", rig.Item.Encoder);
+        Assert.Equal(10, rig.Item.FoundCrf);
+        Assert.Equal(Path.Combine(Dir, "Ep 1.hevc-VMAF95-Q10.mkv"), rig.Item.OutputPath);
+        Assert.DoesNotContain(rig.Tools.Calls, c => c.Tool == Tool.AbAv1);
+        Assert.Contains(rig.Tools.Calls, c => c.Tool == Tool.Ffmpeg && c.Args.Contains("-progress") && c.Args.Contains("hevc_amf"));
+        // Una muestra a medias por un corte nunca se reutiliza: se extrae a otro nombre y se renombra al terminar.
+        Assert.All(rig.Tools.Calls.Where(c => c.Args.Contains("-dn")), c => Assert.EndsWith(".extract.mkv", c.Args[^1]));
+    }
+
+    [Fact]
+    public async Task GpuModeWithoutEncoder_FailsItemWithReason()
+    {
+        var rig = new Rig(items: 2);
+        rig.Item.Profile = rig.Item.Profile with { Mode = EncodeMode.HevcGpu };
+
+        await rig.Runner.RunAsync(CancellationToken.None);
+
+        Assert.Equal(ItemState.Failed, rig.Item.State);
+        Assert.Equal("reason.gpuUnavailable.HevcGpu", rig.Item.Reason);
+        Assert.Equal(ItemState.Done, rig.Queue.Items[1].State);
+    }
+
+    [Fact]
+    public async Task GpuDecodeFailure_RetriesOnCpuOnce()
+    {
+        var rig = new Rig();
+        rig.Caps = new GpuCapabilities([], "d3d11va", []);
+        rig.Item.Profile = rig.Item.Profile with { Decode = DecodeMode.Gpu };
+        rig.Tools.FailAbAv1 = args => args.Contains("hwaccel=d3d11va");
+
+        await rig.Runner.RunAsync(CancellationToken.None);
+
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        Assert.True(rig.Item.GpuDecodeFailed);
+        Assert.Single(rig.Tools.CallsOf("crf-search"), a => a.Contains("hwaccel=d3d11va"));
+        Assert.DoesNotContain("hwaccel=d3d11va", rig.Tools.CallsOf("encode").Single());
+    }
+
+    [Fact]
+    public async Task HwTemps_DeletedOnStopAndFinish()
+    {
+        var done = new Rig();
+        done.Caps = new GpuCapabilities(["hevc_amf"], null, []);
+        done.Item.Profile = done.Item.Profile with { Mode = EncodeMode.HevcGpu };
+        await done.Runner.RunAsync(CancellationToken.None);
+        Assert.Equal(ItemState.Done, done.Item.State);
+        Assert.DoesNotContain(done.Files.Files.Keys, k => k.Contains("hw-"));
+
+        var stopped = new Rig();
+        stopped.Caps = new GpuCapabilities(["hevc_amf"], null, []);
+        stopped.Item.Profile = stopped.Item.Profile with { Mode = EncodeMode.HevcGpu };
+        using var cts = new CancellationTokenSource();
+        stopped.Tools.DuringEncode = _ => { cts.Cancel(); return Task.CompletedTask; };
+        await stopped.Runner.RunAsync(cts.Token);
+        Assert.Equal(ItemState.Pending, stopped.Item.State);
+        Assert.DoesNotContain(stopped.Files.Files.Keys, k => k.Contains("hw-") || k.Contains(".partial."));
+    }
+
+    [Fact]
+    public async Task ResumedWithDifferentEncoder_SearchesAgain()
+    {
+        var rig = new Rig();
+        rig.Caps = new GpuCapabilities(["hevc_amf"], null, []);
+        rig.Item.Profile = rig.Item.Profile with { Mode = EncodeMode.HevcGpu };
+        rig.Item.Encoder = "hevc_nvenc";
+        rig.Item.FoundCrf = 30;
+        rig.Item.FoundVmaf = 95.5;
+
+        await rig.Runner.RunAsync(CancellationToken.None);
+
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        Assert.Equal("hevc_amf", rig.Item.Encoder);
+        Assert.Equal(10, rig.Item.FoundCrf);
+        Assert.Contains(rig.Tools.Calls, c => c.Args.Contains("-lavfi"));
     }
 }

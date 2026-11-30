@@ -26,6 +26,10 @@ public sealed class QueueItem
     public DateTimeOffset? StartedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }
     public string? CleanedInputPath { get; set; }
+    /// <summary>Codificador por hardware usado (p. ej. "hevc_amf"); null en la ruta ab-av1/CPU.</summary>
+    public string? Encoder { get; set; }
+    /// <summary>La decodificación por GPU falló con este archivo: se sigue con CPU.</summary>
+    public bool GpuDecodeFailed { get; set; }
 
     public bool IsTerminal => State is ItemState.Done or ItemState.Failed or ItemState.Skipped or ItemState.NotWorth;
 }

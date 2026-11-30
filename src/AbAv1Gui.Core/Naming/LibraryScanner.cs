@@ -7,7 +7,7 @@ public static partial class LibraryScanner
     public static readonly string[] VideoExtensions = [".mp4", ".mkv", ".avi", ".mov", ".webm"];
 
     // Salidas finales (actuales y del script antiguo); el grupo "base" es el nombre del original.
-    [GeneratedRegex(@"^(?<base>.+?)(\.av1|\.av1-VMAF\d+-P\d+|\.hevc-VMAF\d+-Q\d+)( \(\d+\))?\.mkv$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<base>.+?)(\.av1|\.av1-VMAF\d+-[PQ]\d+|\.hevc-VMAF\d+-Q\d+)( \(\d+\))?\.mkv$", RegexOptions.IgnoreCase)]
     private static partial Regex FinalOutput();
 
     [GeneratedRegex(@"(\.partial\.mkv|\.clean\.[^.]+)$", RegexOptions.IgnoreCase)]

@@ -53,4 +53,12 @@ public class ThemeAndI18nTests
         loc.SetLanguage("en");
         Assert.Equal("Predicted size 139 %: not worth it", loc.Translate("reason.notWorth|139"));
     }
+
+    [Fact]
+    public void I18n_HasGpuUnavailableReasonForEveryGpuMode()
+    {
+        var keys = Localizer.Keys("es").Concat(Localizer.Keys("en")).ToList();
+        Assert.Equal(2, keys.Count(k => k == "reason.gpuUnavailable.HevcGpu"));
+        Assert.Equal(2, keys.Count(k => k == "reason.gpuUnavailable.Av1Gpu"));
+    }
 }
