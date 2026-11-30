@@ -1,0 +1,9 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sukiUi="clr-namespace:SukiUI;assembly=SukiUI"
+             x:Class="AbAv1Gui.Desktop.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <sukiUi:SukiTheme ThemeColor="Blue" />
+  </Application.Styles>
+</Application>

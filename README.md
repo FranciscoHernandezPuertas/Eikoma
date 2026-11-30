@@ -1,0 +1,69 @@
+# AB-AV1 GUI 2.0
+
+App de escritorio (Windows, Linux y macOS) para convertir carpetas de vídeo a AV1 con
+[ab-av1](https://github.com/alexheretic/ab-av1) sin estar delante: toda la noche o mientras
+estás fuera. Hecha con .NET 10, Avalonia 12 y SukiUI, con las paletas de Vine Orb.
+
+## Qué hace
+
+- **Cola que sobrevive a cierres y apagados.** Cada cambio de estado se guarda en disco.
+  Si cierras la app o se apaga el equipo en el archivo 8, al volver sigue en el 9. Si se
+  cortó a mitad de un archivo, ese archivo vuelve a codificarse sin repetir la búsqueda de calidad.
+- **Búsqueda de calidad y codificación por separado.** Primero `ab-av1 crf-search` busca el CRF
+  que da el VMAF objetivo, con gráfica en vivo. Después `ab-av1 encode` codifica a un `.partial.mkv`
+  que solo recibe su nombre final tras verificarlo.
+- **Reglas en vez de ventanas que esperan un clic:**
+  - Si no se alcanza el VMAF, se baja de 1 en 1 hasta un suelo (por defecto 3 puntos).
+  - Si el archivo no compensaría (más del 80 % del original), se deja tal cual.
+  - Si fallan los adjuntos o metadatos, se limpian y se reintenta.
+- **Verificación** de duración y pistas antes de dar el archivo por bueno. Opcionalmente, envía
+  el original a la papelera, nunca lo borra de forma definitiva.
+- **Pausar al terminar el archivo actual**, pausa inmediata (suspende ab-av1 y ffmpeg), detener,
+  y acción al acabar la cola (cerrar, suspender, hibernar o apagar) con 60 s para cancelarla.
+- Valores por defecto de ab-av1: **VMAF 95**, **tamaño máximo 80 %**, **preset 8**.
+- 68 temas de Vine Orb con su variante clara u oscura, en español e inglés.
+
+## Requisitos
+
+- [.NET SDK 10](https://dotnet.microsoft.com/) o superior.
+- `ab-av1`, `ffmpeg` y `ffprobe` (ffmpeg con `libsvtav1` y `libvmaf`), en uno de estos sitios:
+  junto al ejecutable, en la carpeta indicada en Ajustes o en el `PATH`.
+
+## Compilar, ejecutar y probar
+
+```powershell
+dotnet build AbAv1Gui.slnx
+dotnet run --project src/AbAv1Gui.Desktop
+dotnet test
+```
+
+La prueba de integración convierte un clip sintético de principio a fin. Se omite sola si no
+encuentra ab-av1, ffmpeg y ffprobe.
+
+## Dónde guarda sus datos
+
+| Sistema | Carpeta |
+| --- | --- |
+| Windows | `%APPDATA%\AB-AV1-GUI` |
+| Linux | `~/.config/ab-av1-gui` (o `$XDG_CONFIG_HOME/ab-av1-gui`) |
+| macOS | `~/Library/Application Support/AB-AV1-GUI` |
+
+Ahí están `settings.json`, `queue.json` (con su copia `.bak`) y `logs/`, con un log por archivo.
+
+## Reanudar
+
+Al abrir la app con archivos pendientes, pregunta si reanudar o descartar. Con
+`--resume` reanuda sin preguntar:
+
+```powershell
+AbAv1Gui.exe --resume
+```
+
+## Estado
+
+Este es el **hito 1 (núcleo)** del rediseño (`docs/superpowers/specs/`). Siguientes hitos:
+
+1. GPU: AV1/HEVC por hardware y búsqueda de calidad propia.
+2. Decoración de los temas temáticos.
+3. Instaladores y autoactualización.
+4. Extras: horario, carpetas vigiladas, avisos al móvil, comparador e historial.

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>AbAv1Gui.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

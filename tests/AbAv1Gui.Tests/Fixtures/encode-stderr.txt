@@ -1,0 +1,4 @@
+[2026-11-30T19:22:55Z INFO  ab_av1::command::encode] encoding long.av1.mkv
+[2026-11-30T19:23:12Z INFO  ab_av1::command::encode] 48%, 167 fps, eta 18 seconds
+[2026-11-30T19:23:28Z INFO  ab_av1::command::encode] 95%, 170 fps, eta 2 seconds
+Encoded 145.92 MiB (27%)

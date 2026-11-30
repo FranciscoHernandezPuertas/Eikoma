@@ -1,0 +1,31 @@
+using AbAv1Gui.Core.Settings;
+
+namespace AbAv1Gui.Core.Queue;
+
+public enum ItemState { Pending, Searching, Encoding, Verifying, Done, Failed, Skipped, NotWorth }
+
+public sealed class QueueItem
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string SourcePath { get; set; } = "";
+    /// <summary>Carpeta que eligió el usuario (para replicar el árbol en el destino espejo).</summary>
+    public string ScanRoot { get; set; } = "";
+    public EncodeProfile Profile { get; set; } = new();
+    public ItemState State { get; set; } = ItemState.Pending;
+    /// <summary>VMAF objetivo efectivo: empieza en Profile.MinVmaf y las reglas pueden bajarlo.</summary>
+    public double TargetVmaf { get; set; }
+    public double? FoundCrf { get; set; }
+    public double? FoundVmaf { get; set; }
+    public double? PredictedPercent { get; set; }
+    public string? PartialPath { get; set; }
+    public string? OutputPath { get; set; }
+    public string? Reason { get; set; }
+    public int Attempts { get; set; }
+    public long SourceSize { get; set; }
+    public long? OutputSize { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
+    public DateTimeOffset? FinishedAt { get; set; }
+    public string? CleanedInputPath { get; set; }
+
+    public bool IsTerminal => State is ItemState.Done or ItemState.Failed or ItemState.Skipped or ItemState.NotWorth;
+}

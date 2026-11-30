@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:AbAv1Gui.Desktop.Services"
+             xmlns:vm="using:AbAv1Gui.Desktop.ViewModels"
+             x:Class="AbAv1Gui.Desktop.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource VineCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="18" />
+      <Setter Property="Margin" Value="0,0,0,14" />
+    </Style>
+    <Style Selector="TextBlock.h">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+    <Style Selector="Grid.row">
+      <Setter Property="Margin" Value="0,4" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="Width" Value="160" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer>
+    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+      <Border Classes="card">
+        <StackPanel>
+          <TextBlock Classes="h" Text="{l:Tr settings.profile}" />
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.preset}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding Preset}" Minimum="0" Maximum="13" Increment="1" FormatString="0" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.minVmaf}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding MinVmaf}" Minimum="0" Maximum="100" Increment="0.5" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.maxPercent}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding MaxEncodedPercent}" Minimum="1" Maximum="100" Increment="1" FormatString="0" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.floorDelta}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding VmafFloorDelta}" Minimum="0" Maximum="10" Increment="1" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.floorAction}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding FloorActions}" SelectedItem="{Binding FloorAction}" MinWidth="260" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.filmGrain}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding FilmGrain}" Minimum="0" Maximum="50" Increment="1" FormatString="0" /></Grid>
+          <CheckBox Content="{l:Tr settings.audioOpus}" IsChecked="{Binding AudioOpus}" Margin="0,6,0,0" />
+          <CheckBox Content="{l:Tr settings.downmix}" IsChecked="{Binding DownmixStereo}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel>
+          <TextBlock Classes="h" Text="{l:Tr settings.output}" />
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.template}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1"><TextBox Text="{Binding OutputTemplate}" />
+              <TextBlock Text="{l:Tr settings.templateHint}" Opacity="0.6" FontSize="12" Margin="0,2,0,0" /></StackPanel></Grid>
+          <CheckBox Content="{l:Tr settings.mirror}" IsChecked="{Binding Mirror}" Margin="0,6,0,0" />
+          <Grid Classes="row" ColumnDefinitions="300,*" IsVisible="{Binding Mirror}"><TextBlock Text="{l:Tr settings.mirrorRoot}" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding MirrorRoot}" /></Grid>
+          <CheckBox Content="{l:Tr settings.trash}" IsChecked="{Binding TrashOriginals}" Margin="0,6,0,0" />
+          <TextBlock Text="{l:Tr settings.trashHint}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel>
+          <TextBlock Classes="h" Text="{l:Tr settings.system}" />
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.priority}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" MinWidth="200" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.threads}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding Threads}" Minimum="0" Maximum="256" Increment="1" FormatString="0" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.tempDir}" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding TempDir}" PlaceholderText="{l:Tr settings.optional}" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.toolsDir}" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding ToolsDir}" PlaceholderText="{l:Tr settings.optional}" /></Grid>
+          <TextBlock Text="{l:Tr settings.tools}" Opacity="0.7" Margin="0,10,0,4" />
+          <SelectableTextBlock Text="{Binding ToolVersions}" FontFamily="Consolas,Menlo,monospace" FontSize="12" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel>
+          <TextBlock Classes="h" Text="{l:Tr settings.appearance}" />
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.language}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="200" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.theme}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="320" MaxDropDownHeight="420" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.mode}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeModes}" SelectedItem="{Binding ThemeMode}" MinWidth="200" /></Grid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
