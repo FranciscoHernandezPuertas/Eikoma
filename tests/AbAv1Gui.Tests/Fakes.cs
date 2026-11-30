@@ -49,6 +49,8 @@ internal sealed class FakeTools(FakeFiles files) : IToolRunner
     public string SourceProbe = ProbeFixture();
     public string OutputProbe = ProbeFixture();
     public Func<CancellationToken, Task>? DuringEncode;
+    /// <summary>Si se fija, ffmpeg solo devuelve este código (pruebas de detección de GPU).</summary>
+    public Func<IReadOnlyList<string>, int>? FfmpegExit;
     public int Suspended;
 
     public static string ProbeFixture() => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ffprobe.json"));
@@ -89,6 +91,8 @@ internal sealed class FakeTools(FakeFiles files) : IToolRunner
             }
             case Tool.Ffprobe:
                 return new ToolResult(0, [args[^1].Contains(".partial.") ? OutputProbe : SourceProbe], []);
+            case Tool.Ffmpeg when FfmpegExit is not null:
+                return new ToolResult(FfmpegExit(args), [], []);
             case Tool.Ffmpeg:
                 files.Files[args[^1]] = TwoMiB;
                 return new ToolResult(0, [], []);
