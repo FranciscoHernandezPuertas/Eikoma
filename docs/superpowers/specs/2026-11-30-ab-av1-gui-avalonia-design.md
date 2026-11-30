@@ -17,7 +17,7 @@ Lo que hace especial a esta app frente al script:
 - **Busca siempre la mejor calidad posible** para el VMAF objetivo, también en el modo
   rápido HEVC por GPU (incluida AMD, cuyo codificador tiene peor calidad de serie).
 - **Usa los mismos temas que Vine Orb Desktop** (`D:\Proyectos\vine-dashboard\desktop`):
-  las 68 paletas, las 42 variantes claro/oscuro de los temáticos y su decoración,
+  las 68 paletas, las 44 variantes claro/oscuro de los temáticos y su decoración,
   adaptadas a esta interfaz.
 - Se instala con instaladores propios en los tres sistemas.
 
@@ -312,7 +312,7 @@ adaptado.
 Se portan de Vine Orb Desktop:
 
 - `VineThemes.cs` completo: las 68 paletas en sus grupos (Base, Naturales,
-  Tradicionales, Estacionales, Urbanos, Artísticos y Temáticos), las 42 variantes
+  Tradicionales, Estacionales, Urbanos, Artísticos y Temáticos), las 44 variantes
   claro/oscuro y "sistema".
 - De `ThemeService.cs`: cómo se aplican los recursos (fondo, tarjeta, texto, primario,
   hover, borde), la decoración por temático (pinceles `Vine*Decor*`), la intensidad
