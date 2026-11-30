@@ -55,7 +55,7 @@ public class CommandBuilderTests
     public void HevcAmf_ExactArgs() =>
         Assert.Equal(
             ["-c:v", "hevc_amf", "-usage", "transcoding", "-quality", "quality", "-rc", "cqp", "-qp_i", "28", "-qp_p", "28",
-             "-vbaq", "1", "-high_motion_quality_boost_enable", "1", "-pix_fmt", "p010le", "-profile:v", "main10"],
+             "-high_motion_quality_boost_enable", "1", "-pix_fmt", "p010le", "-profile:v", "main10"],
             HwEncoders.QualityArgs("hevc_amf", 28));
 
     [Fact]

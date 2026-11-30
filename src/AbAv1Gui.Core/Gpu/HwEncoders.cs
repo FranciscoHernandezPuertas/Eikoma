@@ -5,7 +5,8 @@ namespace AbAv1Gui.Core.Gpu;
 /// <summary>
 /// Codificadores por hardware y sus ajustes de máxima calidad, siempre en 10 bits.
 /// AMF medido en una RX 6950 XT: sin -preanalysis (con p010le da "Invalid argument" y en 8 bits
-/// bajó el VMAF a ~55 con el mismo tamaño); hevc_amf no admite -qp_b.
+/// bajó el VMAF a ~55 con el mismo tamaño); sin -vbaq (AMF lo desactiva con -rc cqp);
+/// hevc_amf no admite -qp_b.
 /// </summary>
 public static class HwEncoders
 {
@@ -29,7 +30,7 @@ public static class HwEncoders
         {
             args.AddRange(["-usage", "transcoding", "-quality", "quality", "-rc", "cqp", "-qp_i", q, "-qp_p", q]);
             if (encoder.StartsWith("av1", StringComparison.Ordinal)) args.AddRange(["-qp_b", q]);
-            args.AddRange(["-vbaq", "1", "-high_motion_quality_boost_enable", "1"]);
+            args.AddRange(["-high_motion_quality_boost_enable", "1"]);
         }
         else if (encoder.EndsWith("_nvenc", StringComparison.Ordinal))
         {

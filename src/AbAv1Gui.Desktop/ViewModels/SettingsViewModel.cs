@@ -1,7 +1,9 @@
+using AbAv1Gui.Core.Gpu;
 using AbAv1Gui.Core.Settings;
 using AbAv1Gui.Core.Tools;
 using AbAv1Gui.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AbAv1Gui.Desktop.ViewModels;
 
@@ -14,12 +16,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly AppSettings _s;
     private readonly Action _save;
     private readonly Action _applyLook;
+    private readonly Func<GpuCapabilities?> _gpu;
+    private readonly Func<Task>? _redetect;
 
-    public SettingsViewModel(AppSettings settings, Action save, Action applyLook)
+    /// <param name="gpu">Capacidades detectadas; null mientras se detectan.</param>
+    public SettingsViewModel(AppSettings settings, Action save, Action applyLook, Func<GpuCapabilities?>? gpu = null, Func<Task>? redetect = null)
     {
         _s = settings;
         _save = save;
         _applyLook = applyLook;
+        _gpu = gpu ?? (() => GpuCapabilities.None);
+        _redetect = redetect;
         RefreshTexts();
         Localizer.Instance.LanguageChanged += RefreshTexts;
     }
@@ -29,6 +36,58 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<Choice<ProcessPriority>> _priorities = [];
     [ObservableProperty] private IReadOnlyList<Choice<FloorExhaustedAction>> _floorActions = [];
     [ObservableProperty] private string _toolVersions = "";
+    [ObservableProperty] private IReadOnlyList<Choice<EncodeMode>> _modes = [];
+    [ObservableProperty] private IReadOnlyList<Choice<DecodeMode>> _decodeModes = [];
+    [ObservableProperty] private string _gpuInfo = "";
+    [ObservableProperty] private string _modeWarning = "";
+
+    // ── GPU ──
+    public Choice<EncodeMode>? SelectedMode
+    {
+        get => Modes.FirstOrDefault(m => m.Value == _s.Profile.Mode);
+        set { if (value is not null && value.Value != _s.Profile.Mode) { SetProfile(_s.Profile with { Mode = value.Value }); RefreshGpu(); } }
+    }
+
+    public Choice<DecodeMode>? SelectedDecode
+    {
+        get => DecodeModes.FirstOrDefault(m => m.Value == _s.Profile.Decode);
+        set { if (value is not null && value.Value != _s.Profile.Decode) SetProfile(_s.Profile with { Decode = value.Value }); }
+    }
+
+    [RelayCommand]
+    private async Task RedetectAsync()
+    {
+        if (_redetect is null) return;
+        GpuInfo = Localizer.Instance["settings.detecting"];
+        await _redetect();
+        RefreshGpu();
+    }
+
+    /// <summary>Modos y avisos según lo detectado. Se mantiene el modo guardado aunque ya no esté disponible (el runner lo explica).</summary>
+    public void RefreshGpu()
+    {
+        var l = Localizer.Instance;
+        var caps = _gpu();
+        var known = caps ?? GpuCapabilities.None;
+        Modes = Enum.GetValues<EncodeMode>().Where(m => known.Supports(m) || m == _s.Profile.Mode)
+            .Select(m => new Choice<EncodeMode>(m, l[$"settings.mode{m}"])).ToList();
+        DecodeModes = Enum.GetValues<DecodeMode>().Where(d => d == DecodeMode.Cpu || known.Decoder is not null || d == _s.Profile.Decode)
+            .Select(d => new Choice<DecodeMode>(d, l[$"settings.decode{d}"])).ToList();
+        string Join(IEnumerable<string> items) => items.Any() ? string.Join(", ", items) : l["settings.none"];
+        GpuInfo = caps is null
+            ? l["settings.detecting"]
+            : string.Format(System.Globalization.CultureInfo.InvariantCulture, l["settings.gpuSummary"],
+                Join(caps.AdapterNames), Join(caps.Encoders), caps.Decoder ?? l["settings.none"]);
+        var encoder = known.Pick(_s.Profile.Mode);
+        ModeWarning = _s.Profile.Mode switch
+        {
+            EncodeMode.Av1Gpu => l["settings.warnAv1Gpu"],
+            EncodeMode.HevcGpu => l["settings.warnHevcGpu"] + (encoder?.EndsWith("_amf", StringComparison.Ordinal) == true ? " " + l["settings.warnAmf"] : ""),
+            _ => "",
+        };
+        OnPropertyChanged(nameof(SelectedMode));
+        OnPropertyChanged(nameof(SelectedDecode));
+    }
 
     public IReadOnlyList<Choice<string>> Languages { get; } = [new("es", "Español"), new("en", "English")];
 
@@ -107,6 +166,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(ThemeMode));
         OnPropertyChanged(nameof(Priority));
         OnPropertyChanged(nameof(FloorAction));
+        RefreshGpu();
     }
 
     private void SetProfile(EncodeProfile profile) => Set(() => _s.Profile = profile);
