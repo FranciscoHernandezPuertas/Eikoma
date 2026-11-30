@@ -39,6 +39,7 @@ public partial class App : Application
         }
 
         _settings = _settingsStore.Load(() => new AppSettings());
+        _settings.Normalize();
         Localizer.Instance.SetLanguage(_settings.Language);
         ApplyLook();
 

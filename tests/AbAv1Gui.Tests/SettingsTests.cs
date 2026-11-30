@@ -23,4 +23,23 @@ public class SettingsTests
         Assert.Equal(DecodeMode.Cpu, p.Decode);
         Assert.Equal("{name}.{codec}-VMAF{vmaf}-Q{qp}.mkv", new AppSettings().OutputTemplateGpu);
     }
+
+    [Fact]
+    public void Defaults_ThematicSubtleMinimal()
+    {
+        var s = new AppSettings();
+        Assert.Equal("subtle", s.ThematicStyle);
+        Assert.Equal("minimal", s.ThematicFont);
+    }
+
+    [Fact]
+    public void Normalize_FixesUnknownValues()
+    {
+        var bad = new AppSettings { ThematicStyle = "x", ThematicFont = "y", ThemeMode = "z", Language = "fr" };
+        bad.Normalize();
+        Assert.Equal(("subtle", "minimal", "native", "es"), (bad.ThematicStyle, bad.ThematicFont, bad.ThemeMode, bad.Language));
+        var good = new AppSettings { ThematicStyle = "expressive", ThematicFont = "full", ThemeMode = "dark", Language = "en" };
+        good.Normalize();
+        Assert.Equal(("expressive", "full", "dark", "en"), (good.ThematicStyle, good.ThematicFont, good.ThemeMode, good.Language));
+    }
 }
