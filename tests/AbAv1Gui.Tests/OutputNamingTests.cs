@@ -40,4 +40,15 @@ public class OutputNamingTests
         Assert.Equal(Path.Combine(mirror, "S1"), dir);
         Assert.True(Directory.Exists(dir));
     }
+
+    [Theory]
+    [InlineData("hevc_amf", 28, "a.hevc-VMAF95-Q28.mkv")]
+    [InlineData("av1_nvenc", 120, "a.av1-VMAF95-Q120.mkv")]
+    public void FinalPath_GpuTemplate(string encoder, double qp, string expected)
+    {
+        var item = Item(Path.Combine("D:", "S", "a.mkv"), Path.Combine("D:", "S"));
+        item.Encoder = encoder;
+        item.FoundCrf = qp;
+        Assert.Equal(Path.Combine("D:", "S", expected), OutputNaming.FinalPath(item, new AppSettings(), 95.4, _ => false));
+    }
 }

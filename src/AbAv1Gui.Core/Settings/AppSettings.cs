@@ -5,6 +5,8 @@ public enum AudioMode { Copy, Opus }
 public enum OutputDestination { SameFolder, Mirror }
 public enum ProcessPriority { Normal, BelowNormal, Idle }
 public enum PostQueueAction { None, CloseApp, Sleep, Hibernate, Shutdown }
+public enum EncodeMode { Av1Cpu, Av1Gpu, HevcGpu }
+public enum DecodeMode { Cpu, Gpu }
 
 /// <summary>Parámetros de codificación. Los valores por defecto son los de ab-av1 (VMAF 95, 80 %, preset 8).</summary>
 public sealed record EncodeProfile(
@@ -16,7 +18,9 @@ public sealed record EncodeProfile(
     FloorExhaustedAction OnFloorExhausted = FloorExhaustedAction.Skip,
     AudioMode Audio = AudioMode.Copy,
     bool DownmixStereo = false,
-    int FilmGrain = 0);
+    int FilmGrain = 0,
+    EncodeMode Mode = EncodeMode.Av1Cpu,
+    DecodeMode Decode = DecodeMode.Cpu);
 
 public sealed class AppSettings
 {
@@ -25,6 +29,8 @@ public sealed class AppSettings
     public string ThemeMode { get; set; } = "native";
     public EncodeProfile Profile { get; set; } = new();
     public string OutputTemplate { get; set; } = "{name}.av1-VMAF{vmaf}-P{preset}.mkv";
+    /// <summary>Salidas de codificadores por hardware: {codec} = av1 | hevc, {qp} = QP elegido.</summary>
+    public string OutputTemplateGpu { get; set; } = "{name}.{codec}-VMAF{vmaf}-Q{qp}.mkv";
     public OutputDestination Destination { get; set; } = OutputDestination.SameFolder;
     public string? MirrorRoot { get; set; }
     public bool TrashOriginals { get; set; }

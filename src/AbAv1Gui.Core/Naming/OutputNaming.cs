@@ -9,8 +9,11 @@ public static class OutputNaming
     /// <summary>Ruta final de la salida; nunca pisa un archivo existente (añade " (2)", " (3)"…).</summary>
     public static string FinalPath(QueueItem item, AppSettings s, double achievedVmaf, Func<string, bool> exists)
     {
-        var name = s.OutputTemplate
+        var hw = item.Encoder is not null;
+        var name = (hw ? s.OutputTemplateGpu : s.OutputTemplate)
             .Replace("{name}", Path.GetFileNameWithoutExtension(item.SourcePath))
+            .Replace("{codec}", item.Encoder?.StartsWith("hevc", StringComparison.Ordinal) == true ? "hevc" : "av1")
+            .Replace("{qp}", ((int)(item.FoundCrf ?? 0)).ToString(CultureInfo.InvariantCulture))
             .Replace("{vmaf}", ((int)Math.Floor(achievedVmaf)).ToString(CultureInfo.InvariantCulture))
             .Replace("{preset}", item.Profile.Preset.ToString(CultureInfo.InvariantCulture));
         if (!name.EndsWith(".mkv", StringComparison.OrdinalIgnoreCase)) name += ".mkv";
