@@ -63,6 +63,8 @@ internal sealed class FakeTools(FakeFiles files) : IToolRunner
     public Func<int, double> HwPercent = qp => 60 - qp;
     /// <summary>Si se fija, ffmpeg solo devuelve este código (pruebas de detección de GPU).</summary>
     public Func<IReadOnlyList<string>, int>? FfmpegExit;
+    /// <summary>ffmpeg se queda colgado (driver roto) hasta que se cancela.</summary>
+    public Func<IReadOnlyList<string>, bool>? FfmpegHang;
     public int Suspended;
 
     public static string ProbeFixture() => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ffprobe.json"));
@@ -106,6 +108,7 @@ internal sealed class FakeTools(FakeFiles files) : IToolRunner
             case Tool.Ffprobe:
                 return new ToolResult(0, [args[^1].Contains(".partial.") ? OutputProbe : SourceProbe], []);
             case Tool.Ffmpeg when FfmpegExit is not null:
+                if (FfmpegHang?.Invoke(args) == true) await Task.Delay(Timeout.Infinite, ct);
                 return new ToolResult(FfmpegExit(args), [], []);
             case Tool.Ffmpeg when args.Contains("-lavfi"):
             {

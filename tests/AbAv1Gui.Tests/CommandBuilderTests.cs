@@ -129,4 +129,11 @@ public class CommandBuilderTests
         Assert.Contains("hevc_amf", args);
         Assert.Equal(["-c:a", "libopus", "-ac", "2", "-progress", "pipe:1", "-nostats", "o.partial.mkv"], args.TakeLast(8));
     }
+
+    [Fact]
+    public void HwEncodeFull_DownmixWithCopyAudio_ReencodesToOpus()
+    {
+        var args = CommandBuilder.HwEncodeFull("in.mkv", new EncodeProfile(Audio: AudioMode.Copy, DownmixStereo: true), "hevc_amf", 22, "o.mkv", null);
+        Assert.Equal(["-c:a", "libopus", "-ac", "2"], args.SkipWhile(a => a != "-c:a").Take(4));
+    }
 }

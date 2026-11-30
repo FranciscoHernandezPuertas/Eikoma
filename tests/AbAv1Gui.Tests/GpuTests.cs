@@ -51,4 +51,28 @@ public class GpuTests
         Assert.NotNull(caps.AdapterNames);
         Assert.False(File.Exists(sample));
     }
+
+    [Fact]
+    public async Task Detect_ProbesWithTheRealQualityArgs()
+    {
+        var tools = new FakeTools(new FakeFiles()) { FfmpegExit = _ => 0 };
+        await GpuProbe.DetectAsync(tools, [], Path.Combine(Path.GetTempPath(), $"p-{Guid.NewGuid():N}.mkv"), CancellationToken.None);
+        var amfProbe = tools.Calls.Single(c => c.Args.Contains("hevc_amf")).Args;
+        Assert.Contains("-qp_i", amfProbe);
+        Assert.Contains("-high_motion_quality_boost_enable", amfProbe);
+    }
+
+    [Fact]
+    public async Task Detect_HangingEncoder_TimesOutAsUnavailable()
+    {
+        var tools = new FakeTools(new FakeFiles())
+        {
+            FfmpegExit = _ => 0,
+            FfmpegHang = args => args.Contains("av1_nvenc"),
+        };
+        var caps = await GpuProbe.DetectAsync(tools, [], Path.Combine(Path.GetTempPath(), $"p-{Guid.NewGuid():N}.mkv"),
+            CancellationToken.None, TimeSpan.FromMilliseconds(200)).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.DoesNotContain("av1_nvenc", caps.Encoders);
+        Assert.Contains("hevc_amf", caps.Encoders);
+    }
 }

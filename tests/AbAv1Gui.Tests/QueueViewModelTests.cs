@@ -137,4 +137,21 @@ public class QueueViewModelTests
         Assert.Equal(0, rig.Delays);
         Assert.Empty(rig.Executed);
     }
+
+    [Fact]
+    public async Task Start_CpuOnlyQueue_DoesNotWaitForGpuDetection()
+    {
+        var never = new TaskCompletionSource();
+        var files = new FakeFiles();
+        var queue = new EncodeQueue();
+        var source = Path.Combine(Path.GetTempPath(), "abav1-vm", "cpu.mkv");
+        files.Files[source] = 10;
+        queue.Add(source, Path.GetDirectoryName(source)!, new EncodeProfile(), 10);
+        var vm = new QueueViewModel(queue, () => new AppSettings(), new FakeTools(files), files, () => { }, _ => { },
+            _ => Task.CompletedTask, a => a(), ready: () => never.Task);
+
+        await vm.StartAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(ItemState.Done, queue.Items[0].State);
+    }
 }

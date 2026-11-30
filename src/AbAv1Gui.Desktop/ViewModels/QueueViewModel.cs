@@ -198,7 +198,9 @@ public sealed partial class QueueViewModel : ObservableObject
     {
         if (IsRunning) return;
         IsRunning = true;
-        if (_ready is not null) await _ready();
+        var needsGpu = _queue.Items.Any(i => i.State == ItemState.Pending
+            && (i.Profile.Mode != EncodeMode.Av1Cpu || i.Profile.Decode == DecodeMode.Gpu));
+        if (_ready is not null && needsGpu) await _ready();
         IsHardPaused = false;
         _queueFinished = false;
         _finishedThisRun = 0;

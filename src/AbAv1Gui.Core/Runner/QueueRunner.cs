@@ -91,8 +91,16 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
         {
             if (Caps.Pick(item.Profile.Mode) is not { } encoder)
             {
-                Finish(item, ItemState.Failed, $"reason.gpuUnavailable|{item.Profile.Mode}");
+                Finish(item, ItemState.Failed, $"reason.gpuUnavailable.{item.Profile.Mode}");
                 return;
+            }
+            // Un QP solo vale para el codificador con el que se midió (escalas y calidad distintas): se busca de nuevo.
+            if (item.Encoder is not null && item.Encoder != encoder && item.FoundCrf is not null)
+            {
+                Log?.Invoke(item, $"log.encoderChanged|{item.Encoder}|{encoder}");
+                item.FoundCrf = null;
+                item.FoundVmaf = null;
+                _qpCache.Remove(item.Id);
             }
             item.Encoder = encoder;
         }

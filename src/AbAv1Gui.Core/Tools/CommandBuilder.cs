@@ -48,7 +48,8 @@ public static class CommandBuilder
     {
         List<string> args = [.. DecoderInput(hwDecoder, input), "-map", "0:v:0", "-map", "0:a?", "-map", "0:s?", "-map", "0:t?",
             "-map_metadata", "0", "-map_chapters", "0", "-c", "copy", .. HwEncoders.QualityArgs(encoder, qp)];
-        if (p.Audio == AudioMode.Opus) args.AddRange(["-c:a", "libopus"]);
+        // -ac con -c copy se ignora en silencio: bajar a estéreo obliga a recodificar (como ab-av1, a Opus).
+        if (p.Audio == AudioMode.Opus || p.DownmixStereo) args.AddRange(["-c:a", "libopus"]);
         if (p.DownmixStereo) args.AddRange(["-ac", "2"]);
         args.AddRange(["-progress", "pipe:1", "-nostats", output]);
         return args;

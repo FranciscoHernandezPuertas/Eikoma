@@ -321,7 +321,7 @@ public class QueueRunnerTests
         await rig.Runner.RunAsync(CancellationToken.None);
 
         Assert.Equal(ItemState.Failed, rig.Item.State);
-        Assert.Equal("reason.gpuUnavailable|HevcGpu", rig.Item.Reason);
+        Assert.Equal("reason.gpuUnavailable.HevcGpu", rig.Item.Reason);
         Assert.Equal(ItemState.Done, rig.Queue.Items[1].State);
     }
 
@@ -359,5 +359,23 @@ public class QueueRunnerTests
         await stopped.Runner.RunAsync(cts.Token);
         Assert.Equal(ItemState.Pending, stopped.Item.State);
         Assert.DoesNotContain(stopped.Files.Files.Keys, k => k.Contains("hw-") || k.Contains(".partial."));
+    }
+
+    [Fact]
+    public async Task ResumedWithDifferentEncoder_SearchesAgain()
+    {
+        var rig = new Rig();
+        rig.Caps = new GpuCapabilities(["hevc_amf"], null, []);
+        rig.Item.Profile = rig.Item.Profile with { Mode = EncodeMode.HevcGpu };
+        rig.Item.Encoder = "hevc_nvenc";
+        rig.Item.FoundCrf = 30;
+        rig.Item.FoundVmaf = 95.5;
+
+        await rig.Runner.RunAsync(CancellationToken.None);
+
+        Assert.Equal(ItemState.Done, rig.Item.State);
+        Assert.Equal("hevc_amf", rig.Item.Encoder);
+        Assert.Equal(10, rig.Item.FoundCrf);
+        Assert.Contains(rig.Tools.Calls, c => c.Args.Contains("-lavfi"));
     }
 }

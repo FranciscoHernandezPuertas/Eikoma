@@ -35,8 +35,13 @@ public static class GpuNames
         {
             RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true,
         })!;
-        var output = p.StandardOutput.ReadToEnd();
-        if (!p.WaitForExit(10_000)) p.Kill(true);
-        return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        // Lectura asíncrona: con ReadToEnd la espera de 10 s nunca llegaría si PowerShell/WMI se cuelga.
+        var output = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(10_000))
+        {
+            p.Kill(true);
+            return [];
+        }
+        return output.Result.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     }
 }
