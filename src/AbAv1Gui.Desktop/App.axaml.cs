@@ -123,7 +123,7 @@ public partial class App : Application
         }
     });
 
-    private void ApplyLook() => _theme.Apply(_settings.Theme, _settings.ThemeMode);
+    private void ApplyLook() => _theme.Apply(_settings.Theme, _settings.ThemeMode, _settings.ThematicStyle, _settings.ThematicFont);
     private void SaveSettings() => _settingsStore.Save(_settings);
     private void SaveQueue() => _queueStore.Save(_queue);
 
