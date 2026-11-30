@@ -1,0 +1,7 @@
+<sukiUi:SukiWindow xmlns="https://github.com/avaloniaui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:sukiUi="clr-namespace:SukiUI.Controls;assembly=SukiUI"
+                   x:Class="AbAv1Gui.Desktop.Views.MainWindow"
+                   Title="AB-AV1 GUI" Icon="avares://AbAv1Gui/icon.ico"
+                   Width="1100" Height="760" MinWidth="720" MinHeight="520">
+</sukiUi:SukiWindow>

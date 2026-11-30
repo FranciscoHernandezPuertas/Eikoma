@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+.superpowers/
+ab-av1
+ab-av1.exe
+ffmpeg
+ffmpeg.exe
+ffprobe
+ffprobe.exe
+*.partial.mkv

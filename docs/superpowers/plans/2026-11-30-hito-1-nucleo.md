@@ -68,7 +68,7 @@ tests/AbAv1Gui.Tests/                       referencia Core y Desktop
 
 ---
 
-### Tarea 1: Esqueleto de la solución
+### Task 1: Esqueleto de la solución
 
 **Files:**
 - Create: `AbAv1Gui.slnx`, `Directory.Build.props`, `.gitignore`, `src/AbAv1Gui.Core/AbAv1Gui.Core.csproj`, `src/AbAv1Gui.Desktop/AbAv1Gui.Desktop.csproj`, `src/AbAv1Gui.Desktop/{Program.cs,App.axaml,App.axaml.cs,app.manifest}`, `src/AbAv1Gui.Desktop/Views/MainWindow.axaml(.cs)`, `tests/AbAv1Gui.Tests/AbAv1Gui.Tests.csproj`, `tests/AbAv1Gui.Tests/SmokeTests.cs`
@@ -84,7 +84,7 @@ tests/AbAv1Gui.Tests/                       referencia Core y Desktop
 - [ ] **Step 4:** `dotnet build AbAv1Gui.slnx` → `Build succeeded`. `dotnet test` → 1 passed. `dotnet run --project src/AbAv1Gui.Desktop` abre una ventana vacía.
 - [ ] **Step 5:** Commit `chore: esqueleto Avalonia y retirada del script Python`.
 
-### Tarea 2: Ajustes, perfil y almacén atómico
+### Task 2: Ajustes, perfil y almacén atómico
 
 **Files:**
 - Create: `src/AbAv1Gui.Core/Settings/AppSettings.cs`, `src/AbAv1Gui.Core/Persistence/AtomicJsonStore.cs`
@@ -128,7 +128,7 @@ En `Load_FallsBackToBak_WhenMainCorrupt`, tras `Save(a); Save(b)` el `.bak` cont
 - [ ] **Step 4:** Mismo comando → 4 passed.
 - [ ] **Step 5:** Commit `feat(core): ajustes con valores de ab-av1 y guardado atómico`.
 
-### Tarea 3: Cola y reanudación
+### Task 3: Cola y reanudación
 
 **Files:**
 - Create: `src/AbAv1Gui.Core/Queue/QueueItem.cs`, `src/AbAv1Gui.Core/Queue/EncodeQueue.cs`
@@ -169,7 +169,7 @@ public sealed class EncodeQueue {
 - [ ] **Step 4:** → 5 passed.
 - [ ] **Step 5:** Commit `feat(core): cola persistente con reanudación por archivo`.
 
-### Tarea 4: Nombres de salida y escáner
+### Task 4: Nombres de salida y escáner
 
 **Files:**
 - Create: `src/AbAv1Gui.Core/Naming/OutputNaming.cs`, `src/AbAv1Gui.Core/Naming/LibraryScanner.cs`
@@ -208,7 +208,7 @@ Los tests del escáner crean archivos vacíos en `Path.GetTempPath()/<guid>`.
 - [ ] **Step 4:** → 7 passed.
 - [ ] **Step 5:** Commit `feat(core): nombres de salida y escáner compatible con salidas antiguas`.
 
-### Tarea 5: Eventos de ab-av1 y constructor de comandos
+### Task 5: Eventos de ab-av1 y constructor de comandos
 
 **Files:**
 - Create: `src/AbAv1Gui.Core/Tools/AbAv1Events.cs`, `AbAv1Parser.cs`, `CommandBuilder.cs`
@@ -271,7 +271,7 @@ Argumentos (sin el nombre del ejecutable):
 - [ ] **Step 4:** → 9 passed.
 - [ ] **Step 5:** Commit `feat(core): parser de eventos de ab-av1 y constructor de comandos`.
 
-### Tarea 6: Motor de reglas
+### Task 6: Motor de reglas
 
 **Files:**
 - Create: `src/AbAv1Gui.Core/Rules/RuleEngine.cs`
@@ -312,7 +312,7 @@ Lógica de `AfterFailure`: si alguna línea es error de metadatos y `!alreadyCle
 - [ ] **Step 4:** → 6 passed.
 - [ ] **Step 5:** Commit `feat(core): reglas desatendidas (suelo de VMAF, no compensa, limpieza)`.
 
-### Tarea 7: Verificación de la salida
+### Task 7: Verificación de la salida
 
 **Files:**
 - Create: `src/AbAv1Gui.Core/Verify/MediaVerifier.cs`, fixture `tests/AbAv1Gui.Tests/Fixtures/ffprobe.json`
@@ -334,7 +334,7 @@ public static class MediaVerifier {
 - [ ] **Step 4:** → 4 passed.
 - [ ] **Step 5:** Commit `feat(core): verificación de la salida con ffprobe`.
 
-### Tarea 8: Orquestador `QueueRunner`
+### Task 8: Orquestador `QueueRunner`
 
 **Files:**
 - Create: `src/AbAv1Gui.Core/Tools/IToolRunner.cs`, `src/AbAv1Gui.Core/Tools/IFileOps.cs`, `src/AbAv1Gui.Core/Runner/QueueRunner.cs`
@@ -407,7 +407,7 @@ Los dobles de `Fakes.cs`:
 - [ ] **Step 4:** → 11 passed. `dotnet test` (todo) → verde.
 - [ ] **Step 5:** Commit `feat(core): orquestador de la cola (búsqueda, codificación, verificación, reglas)`.
 
-### Tarea 9: Procesos, binarios y operaciones de sistema
+### Task 9: Procesos, binarios y operaciones de sistema
 
 **Files:**
 - Create: `src/AbAv1Gui.Desktop/Services/{AppPaths.cs,BinaryLocator.cs,ProcessTree.cs,ProcessToolRunner.cs,SystemFileOps.cs,PowerActions.cs}`
@@ -464,7 +464,7 @@ El test de integración:
 - [ ] **Step 4:** Mismo comando → 3 passed. En este equipo, ab-av1, ffmpeg y ffprobe están en `C:\ffmpeg\bin`, en el `PATH`, así que la integración se ejecuta de verdad.
 - [ ] **Step 5:** Commit `feat(desktop): procesos con pausa real, binarios, papelera y energía`.
 
-### Tarea 10: Idiomas y paletas de tema
+### Task 10: Idiomas y paletas de tema
 
 **Files:**
 - Create: `src/AbAv1Gui.Desktop/Services/{Localizer.cs,TrExtension.cs,VineThemes.cs,ThemeService.cs}`, `src/AbAv1Gui.Desktop/Assets/i18n/{es,en}.json`
@@ -493,7 +493,7 @@ public sealed class ThemeService { public void Apply(string themeKey, string mod
 - [ ] **Step 4:** → 5 passed.
 - [ ] **Step 5:** Commit `feat(desktop): 68 paletas de Vine Orb e idiomas ES/EN`.
 
-### Tarea 11: Ventana, página Cola y página Ajustes
+### Task 11: Ventana, página Cola y página Ajustes
 
 **Files:**
 - Create: `ViewModels/{ShellViewModel,QueueViewModel,SettingsViewModel}.cs`, `Views/{QueueView,SettingsView}.axaml(.cs)`, `Controls/CrfVmafChart.cs`
@@ -549,7 +549,7 @@ Comportamiento:
   - Cambia tres temas (uno claro, uno oscuro y un temático en modo claro) y el idioma a EN.
 - [ ] **Step 6:** Commit `feat(desktop): ventana con cola, gráfica CRF/VMAF, ajustes y acción final`.
 
-### Tarea 12: README
+### Task 12: README
 
 **Files:**
 - Modify: `README.md` (crearlo si no existe)
