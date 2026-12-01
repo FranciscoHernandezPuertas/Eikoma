@@ -5,6 +5,7 @@ using AbAv1Gui.Core.Queue;
 using AbAv1Gui.Core.Runner;
 using AbAv1Gui.Core.Settings;
 using AbAv1Gui.Core.Tools;
+using AbAv1Gui.Core.Updates;
 using AbAv1Gui.Desktop.Services;
 using AbAv1Gui.Desktop.ViewModels;
 using AbAv1Gui.Desktop.Views;
@@ -85,8 +86,44 @@ public partial class App : Application
         var window = new MainWindow { DataContext = shell };
         queueVm.CloseRequested += () => desktop.Shutdown();
         desktop.MainWindow = window;
+        var updates = CreateUpdates(window, queueVm, shell, () => desktop.Shutdown());
+        settingsVm.AttachUpdates(updates);
         window.Opened += async (_, _) => await OnOpenedAsync(window, queueVm);
+        window.Opened += async (_, _) => await updates.CheckAsync(manual: false);
+        // Una vez al día: se mira cada hora si ya toca (el PC puede pasar días encendido convirtiendo).
+        new DispatcherTimer(TimeSpan.FromHours(1), DispatcherPriority.Background, async (_, _) => await updates.CheckAsync(manual: false)).Start();
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Actualizaciones desde GitHub Releases; la instalación espera a que la cola esté parada.</summary>
+    private UpdateService CreateUpdates(MainWindow window, QueueViewModel queueVm, ShellViewModel shell, Action shutdown)
+    {
+        var appDir = AppContext.BaseDirectory;
+        var kind = InstallKinds.Detect(appDir, Environment.GetEnvironmentVariable("APPIMAGE"), OperatingSystem.IsWindows(),
+            File.Exists(Path.Combine(appDir, "uninstall", "install.json")));
+        void Open(string url) => _ = window.Launcher.LaunchUriAsync(new Uri(url));
+        var updates = new UpdateService(
+            new UpdateChecker(new HttpClient { Timeout = TimeSpan.FromMinutes(30) }), _settings, SaveSettings,
+            typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0), System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, kind,
+            () => queueVm.IsRunning,
+            (info, file) => Dispatcher.UIThread.Post(() =>
+            {
+                SaveQueue();
+                if (!UpdateInstaller.Install(info, file, kind, shutdown)) Open(info.PageUrl);
+            }),
+            Open, Path.Combine(AppPaths.DataDir, "updates"));
+        queueVm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(QueueViewModel.IsRunning) && !queueVm.IsRunning) updates.OnQueueIdle();
+        };
+        string? notified = null;
+        updates.Changed += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (updates.Latest is not { Available: true } latest || latest.Tag == notified) return;
+            notified = latest.Tag;
+            shell.Notice = Localizer.Instance.Translate($"update.notice|{latest.Tag}");
+        });
+        return updates;
     }
 
     private async Task OnOpenedAsync(MainWindow window, QueueViewModel queueVm)

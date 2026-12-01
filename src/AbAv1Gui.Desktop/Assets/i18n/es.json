@@ -208,5 +208,20 @@
   "themeGroup.Naturales": "Naturales",
   "themeGroup.Temáticos": "Temáticos",
   "themeGroup.Tradicionales": "Tradicionales",
-  "themeGroup.Urbanos": "Urbanos"
+  "themeGroup.Urbanos": "Urbanos",
+  "update.auto": "Buscar actualizaciones al abrir la app y una vez al día",
+  "update.available": "Hay una versión nueva: {0}.",
+  "update.checkFailed": "No se pudo consultar GitHub. Se volverá a intentar mañana.",
+  "update.checkNow": "Buscar ahora",
+  "update.checking": "Buscando…",
+  "update.current": "Versión instalada: {0}",
+  "update.downloadFailed": "La descarga falló o no cuadra su SHA-256; no se ha instalado nada. ({0})",
+  "update.downloading": "Descargando… {0} %",
+  "update.install": "Actualizar a {0}",
+  "update.notice": "Hay una versión nueva de AB-AV1 GUI ({0}). Puedes instalarla en Ajustes → Actualizaciones.",
+  "update.openPage": "Abrir la página de la versión nueva",
+  "update.queueNote": "Nunca se actualiza con la cola en marcha: si está trabajando, la actualización espera a que pare y después la cola sigue.",
+  "update.title": "Actualizaciones",
+  "update.upToDate": "Tienes la última versión.",
+  "update.waitingQueue": "{0} descargada: se instalará cuando pare la cola."
 }
