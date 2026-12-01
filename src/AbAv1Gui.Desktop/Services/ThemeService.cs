@@ -1,4 +1,6 @@
+using AbAv1Gui.Desktop.Themes;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -8,18 +10,39 @@ using SukiUI.Models;
 namespace AbAv1Gui.Desktop.Services;
 
 /// <summary>
-/// Paletas de Vine Orb (hito 1: sin decoración). Mismos recursos Vine*Brush y mismas fórmulas
-/// que ThemeService.Apply de Vine Orb, sin cristal, OLED, daltonismo ni fuentes.
+/// Temas de Vine Orb: paleta (mismos recursos Vine*Brush y fórmulas que ThemeService.Apply de Vine Orb, sin
+/// cristal, OLED ni daltonismo) y decoración de los temáticos (<see cref="ThemeDecor"/>), con las clases de
+/// ventana que activan sus capas y estilos.
 /// </summary>
 public sealed class ThemeService
 {
+    private const string BaseFont = "Inter";
+    private IReadOnlyDictionary<string, bool> _classes = ThemeDecor.WindowClasses.ToDictionary(c => c, _ => false);
+    private (string Key, string Mode, string Style, string Font)? _last;
+
+    public ThemeService()
+    {
+        // Ventanas que se abren después (diálogos) heredan las clases del tema vigente.
+        Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => SetClasses(window));
+        // La fuente del temático en Expresivo llega descargada después: se repinta si es la del tema vigente.
+        WebFonts.FontLoaded += id =>
+        {
+            if (Current is { } theme && _last is { } last && id == ThemeDecor.ThematicFontId(theme.Key))
+                Apply(last.Key, last.Mode, last.Style, last.Font);
+        };
+    }
+
     public VineTheme? Current { get; private set; }
+
+    /// <summary>¿Hay una escena de transición para el tema actual? (solo temáticos en Expresivo).</summary>
+    public bool ScenesEnabled => _classes.TryGetValue(ThemeDecor.ThematicExpressiveClass, out var on) && on;
 
     public static bool SystemPrefersDark() =>
         Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Dark;
 
-    public void Apply(string themeKey, string mode)
+    public void Apply(string themeKey, string mode, string style = "subtle", string fontScope = "minimal")
     {
+        _last = (themeKey, mode, style, fontScope);
         var theme = VineThemes.WithMode(VineThemes.Resolve(themeKey, SystemPrefersDark()), mode);
         Current = theme;
 
@@ -55,6 +78,18 @@ public sealed class ThemeService
         resources["VineBorderBrush"] = new SolidColorBrush(VineThemes.ParseColor(theme.Border));
         resources["VineOnPrimaryBrush"] = new SolidColorBrush(
             VineThemes.IsThematic(theme.Key) && RelativeLuminance(primary) > 0.179 ? background : Colors.White);
+
+        var displayFont = ThemeDecor.ThematicFontId(theme.Key);
+        if (style == "expressive" && displayFont is not null) _ = WebFonts.EnsureLoadedAsync(displayFont);
+        _classes = ThemeDecor.Apply(resources, theme, new DecorInputs((SolidColorBrush)resources["VineCardBrush"]!,
+            (IBrush)resources["VineBorderBrush"]!, (IBrush)resources["VinePrimarySoftBrush"]!, primary, BaseFont, style, fontScope));
+        if (Application.Current.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+            foreach (var window in desktop.Windows) SetClasses(window);
+    }
+
+    private void SetClasses(Window window)
+    {
+        foreach (var (name, on) in _classes) window.Classes.Set(name, on);
     }
 
     /// <summary>Con el tema "system", sigue los cambios claro/oscuro del SO.</summary>

@@ -5,20 +5,6 @@
              x:Class="AbAv1Gui.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
   <UserControl.Styles>
-    <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource VineCardBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="18" />
-      <Setter Property="Margin" Value="0,0,0,14" />
-    </Style>
-    <Style Selector="TextBlock.h">
-      <Setter Property="FontSize" Value="17" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
-      <Setter Property="Margin" Value="0,0,0,10" />
-    </Style>
     <Style Selector="Grid.row">
       <Setter Property="Margin" Value="0,4" />
     </Style>
@@ -26,13 +12,35 @@
       <Setter Property="Width" Value="160" />
       <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
+    <!-- Muestra de la galería: el borde de primario marca el tema elegido. -->
+    <Style Selector="Button.themeSwatch">
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.themeSwatch Border.swatch">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.themeSwatch:pointerover Border.swatch">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTextBrush}" />
+    </Style>
+    <Style Selector="Button.themeSwatch:focus-visible Border.swatch">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTextBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Button.themeSwatch.selected Border.swatch">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="BorderThickness" Value="3" />
+    </Style>
   </UserControl.Styles>
 
   <ScrollViewer>
     <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-      <Border Classes="card">
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
-          <TextBlock Classes="h" Text="{l:Tr settings.profile}" />
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.profile}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.encodeMode}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" MinWidth="260" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.decode}" VerticalAlignment="Center" />
@@ -60,9 +68,9 @@
         </StackPanel>
       </Border>
 
-      <Border Classes="card">
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
-          <TextBlock Classes="h" Text="{l:Tr settings.output}" />
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.output}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.template}" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1"><TextBox Text="{Binding OutputTemplate}" />
               <TextBlock Text="{l:Tr settings.templateHint}" Opacity="0.6" FontSize="12" Margin="0,2,0,0" /></StackPanel></Grid>
@@ -74,9 +82,9 @@
         </StackPanel>
       </Border>
 
-      <Border Classes="card">
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
-          <TextBlock Classes="h" Text="{l:Tr settings.system}" />
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.system}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.priority}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" MinWidth="200" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.threads}" VerticalAlignment="Center" />
@@ -90,15 +98,55 @@
         </StackPanel>
       </Border>
 
-      <Border Classes="card">
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
-          <TextBlock Classes="h" Text="{l:Tr settings.appearance}" />
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.appearance}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.language}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="200" /></Grid>
-          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.theme}" VerticalAlignment="Center" />
-            <ComboBox Grid.Column="1" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="320" MaxDropDownHeight="420" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.mode}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeModes}" SelectedItem="{Binding ThemeMode}" MinWidth="200" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.thematicStyle}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding ThematicStyles}" SelectedItem="{Binding SelectedThematicStyle}" MinWidth="200" /></Grid>
+          <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.thematicFont}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding ThematicFonts}" SelectedItem="{Binding SelectedThematicFont}" MinWidth="200" /></Grid>
+
+          <!-- Galería de temas: una muestra por tema (fondo, franja de tarjeta y punto de primario). -->
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.theme}" Margin="0,14,0,0" />
+          <!-- Tab entra y sale de la galería de una vez; dentro se mueve con las flechas. -->
+          <ItemsControl ItemsSource="{Binding ThemeGroups}" KeyboardNavigation.TabNavigation="Once" XYFocus.NavigationModes="Keyboard">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ThemeGroup">
+                <StackPanel Margin="0,10,0,0" Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="{Binding Title}" />
+                  <ItemsControl ItemsSource="{Binding Themes}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ThemeSwatch">
+                        <Button Classes="themeSwatch" Classes.selected="{Binding IsSelected}"
+                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).SelectThemeCommand}"
+                                CommandParameter="{Binding Key}" ToolTip.Tip="{Binding Name}"
+                                AutomationProperties.Name="{Binding AccessibleName}">
+                          <StackPanel Spacing="6" Width="122">
+                            <Border Classes="swatch" Background="{Binding Background}" CornerRadius="6" Height="54" Padding="8">
+                              <Grid RowDefinitions="*,Auto">
+                                <Border Background="{Binding Card}" CornerRadius="3" Height="12" VerticalAlignment="Top" />
+                                <Ellipse Grid.Row="1" Fill="{Binding Primary}" Width="12" Height="12" HorizontalAlignment="Right" />
+                              </Grid>
+                            </Border>
+                            <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                              <Run Text="{Binding Icon}" /> <Run Text="{Binding Name}" />
+                            </TextBlock>
+                          </StackPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </Border>
     </StackPanel>

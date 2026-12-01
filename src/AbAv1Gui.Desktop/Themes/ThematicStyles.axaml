@@ -1,0 +1,1456 @@
+<!-- Copia literal de los estilos por tema de Vine Orb (VineOrb.Desktop/App.axaml, líneas 893–2123 y 2187–2404):
+     capas de fondo ocultas por defecto y gramática de cada temático según las clases que ThemeService
+     pone en la ventana. No editar valores: la paridad con Vine Orb es el requisito. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Capas de fondo temáticas de MainWindow: ocultas por defecto con un estilo (no con
+         IsVisible local, que ganaría a los estilos de las clases de ventana). -->
+    <Style Selector="Border.phantomDots, Viewbox.phantomLayer, Border.blueHourGlow, Viewbox.blueHourLayer, Border.signalFogFloor, Viewbox.signalFog, Border.signalScan, Viewbox.atlasLayer, Viewbox.wildsLayer, Viewbox.skywardLayer, Viewbox.frontierLayer, Viewbox.wayfarerLayer, Viewbox.verdictLayer, Viewbox.neonLayer, Viewbox.voxelLayer, Viewbox.harvestLayer, Viewbox.deepSkyLayer, Viewbox.checkpointLayer, Viewbox.aetherLayer, Viewbox.inkwindLayer, Viewbox.pelagicLayer, Viewbox.hearthLayer, Viewbox.lanternLayer, Viewbox.relayLayer, Viewbox.visorLayer, Viewbox.thresholdLayer, Viewbox.strandLayer, Viewbox.moonwellLayer, Viewbox.silkLayer, Viewbox.chamberLayer, Viewbox.bathyLayer, Viewbox.wasteLayer, Viewbox.driftLayer, Viewbox.regaliaLayer, Viewbox.islandLayer, Viewbox.dunwallLayer, Viewbox.lumiereLayer, Viewbox.chromaLayer, Viewbox.feltLayer, Viewbox.crewLayer, Viewbox.dossierLayer, Viewbox.paradoxLayer, Viewbox.cicadaLayer, Viewbox.journalLayer, Viewbox.aedgeLayer, Viewbox.lunarLayer, Viewbox.tapeLayer, Viewbox.passageLayer">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- ══ Blue Hour ═══════════════════════════════════════════════════
+         ThemeService pone la clase blue-hour con el tema activo (nunca con alto
+         contraste). Tarjetas, navegación y titulares van por recursos
+         (VineCardSurfaceBrush, VineCardBorderBrush, VineNavActiveBrush, VineHeading*);
+         aquí solo la capa de fondo y el separador de luz de las barras.
+         Va antes de Liquid Glass para que el cristal conserve su bisel. -->
+    <Style Selector=":is(Window).blue-hour Border.blueHourGlow, :is(Window).blue-hour Viewbox.blueHourLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.topbar, :is(Window).blue-hour Border.statusbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBlueHourRuleBrush}" />
+    </Style>
+
+    <!-- Gramática de css/temas.css (inspiración Persona 3 Reload, arte original):
+         titulares y menú en cursiva, menú en tres tonos de cian, selección como placa
+         de hielo con cuña rosa, tarjetas de vidrio con esquirla, botones de cristal y
+         movimiento lento (0,32 s). No cambia tamaños ni áreas de clic. -->
+    <Style Selector=":is(Window).blue-hour Border.card">
+      <Setter Property="BoxShadow" Value="{DynamicResource VineBlueHourCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.productCard">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.32" Easing="QuinticEaseOut" />
+          <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.32" Easing="QuinticEaseOut" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="QuinticEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.productCard:pointerover">
+      <Setter Property="BoxShadow" Value="{DynamicResource VineBlueHourCardShadowHover}" />
+    </Style>
+
+    <!-- Titulares: título de página en hielo, cursiva, levemente torcido, con brillo cian y estela. -->
+    <Style Selector=":is(Window).blue-hour TextBlock.h1">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourIceBrush}" />
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourUnderlineBrush}" />
+      <Setter Property="Padding" Value="2,0,16,6" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="RenderTransformOrigin" Value="0%,50%" />
+      <Setter Property="RenderTransform" Value="rotate(-1.5deg)" />
+      <Setter Property="Effect" Value="{DynamicResource VineBlueHourGlow}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour TextBlock.h2">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour TextBlock.statLabel, :is(Window).blue-hour TextBlock.sectionTitle, :is(Window).blue-hour TextBlock.eyebrow">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="FontFamily" Value="{DynamicResource VineHeadingFontFamily}" />
+      <Setter Property="FontStretch" Value="{DynamicResource VineHeadingFontStretch}" />
+    </Style>
+
+    <!-- Botones: cristal con borde de luz; al pasar, placa de hielo; principal y segmento
+         activo con la cuña rosa. -->
+    <Style Selector=":is(Window).blue-hour Button.small, :is(Window).blue-hour Button.seg, :is(Window).blue-hour Button.primary, :is(Window).blue-hour Button.danger, :is(Window).blue-hour Button.dangerOutline">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourGlassBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBlueHourEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourIceBrush}" />
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="{DynamicResource VineHeadingFontFamily}" />
+      <Setter Property="FontStretch" Value="{DynamicResource VineHeadingFontStretch}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.32" Easing="QuinticEaseOut" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.32" Easing="QuinticEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(Window).blue-hour Button.small:pointerover, :is(Window).blue-hour Button.small:focus-visible, :is(Window).blue-hour Button.seg:pointerover, :is(Window).blue-hour Button.seg:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourIceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBlueHourIceBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourInkBrush}" />
+      <Setter Property="Effect" Value="{DynamicResource VineBlueHourGlowSoft}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Button.primary, :is(Window).blue-hour Button.seg.selected">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourIcePlateBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Button.primary:pointerover, :is(Window).blue-hour Button.primary:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourCyanPlateBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourInkBrush}" />
+      <Setter Property="Effect" Value="{DynamicResource VineBlueHourGlowSoft}" />
+    </Style>
+    <!-- Acciones destructivas: conservan su rojo semántico. -->
+    <Style Selector=":is(Window).blue-hour Button.danger, :is(Window).blue-hour Button.dangerOutline">
+      <Setter Property="Foreground" Value="#FF6369" />
+      <Setter Property="BorderBrush" Value="#99FF6369" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Button:disabled">
+      <Setter Property="Effect" Value="{x:Null}" />
+    </Style>
+
+    <!-- Chips e insignias: cursiva; la activa como placa de hielo. -->
+    <Style Selector=":is(Window).blue-hour Border.chip TextBlock, :is(Window).blue-hour Border.pill TextBlock, :is(Window).blue-hour Border.badge TextBlock, :is(Window).blue-hour Border.fontBadge TextBlock">
+      <Setter Property="FontStyle" Value="Italic" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.fontBadge.active">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourIcePlateBrush}" />
+    </Style>
+
+    <!-- Campos: vidrio oscuro con subrayado de luz; al enfocar, cian pleno. -->
+    <Style Selector=":is(Window).blue-hour TextBox, :is(Window).blue-hour ComboBox, :is(Window).blue-hour NumericUpDown, :is(Window).blue-hour DatePicker">
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBlueHourEdgeBrush}" />
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourFieldBrush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour TextBox:focus-within, :is(Window).blue-hour ComboBox:focus-within, :is(Window).blue-hour NumericUpDown:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour TextBox">
+      <Setter Property="SelectionBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource VineBlueHourInkBrush}" />
+    </Style>
+
+    <!-- Barras de progreso: el cian se aclara como la luz en el agua (las de colas conservan su color). -->
+    <Style Selector=":is(Window).blue-hour ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi)">
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourTriToneBrush}" />
+    </Style>
+
+    <!-- Tooltip: vidrio azul con borde de luz. -->
+    <Style Selector=":is(Window).blue-hour ToolTip">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourPopupBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourIceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBlueHourEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- Navegación: filo de luz, menú en cursiva y tres tonos de cian; la activa como placa
+         de hielo con cuña rosa que crece un poco; al pasar, se desliza despacio. -->
+    <Style Selector=":is(Window).blue-hour Border.nav">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineBlueHourEdgeBrush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav TextBlock.navLabel">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontFamily" Value="{DynamicResource VineHeadingFontFamily}" />
+      <Setter Property="FontStretch" Value="{DynamicResource VineHeadingFontStretch}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav ContentPresenter:nth-child(3n+1) TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourCyan1Brush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav ContentPresenter:nth-child(3n+2) TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourCyan2Brush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav ContentPresenter:nth-child(3n) TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourCyan3Brush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav Button.navItem Border.navPill">
+      <Setter Property="RenderTransform" Value="translate(0px, 0px)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="QuinticEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav Button.navItem:pointerover Border.navPill">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourHoverBrush}" />
+      <Setter Property="RenderTransform" Value="translate(4px, 0px)" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav Button.navItem.active Border.navPill">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourNavPlateBrush}" />
+      <Setter Property="RenderTransform" Value="scale(1.05)" />
+      <Setter Property="Effect" Value="{DynamicResource VineBlueHourGlowSoft}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav Button.navItem.active Path.navIcon">
+      <Setter Property="Stroke" Value="{DynamicResource VineBlueHourInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav Button.navItem.active TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineBlueHourInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).blue-hour Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineBlueHourPinkBrush}" />
+    </Style>
+    <!-- Reducir movimiento: placas quietas. -->
+    <Style Selector=":is(Window).blue-hour.reduce-motion Border.navPill, :is(Window).blue-hour.reduce-motion Border.productCard:pointerover">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+
+    <!-- ══ Signal Mist ═════════════════════════════════════════════════
+         Gramática de css/temas.css (inspiración Persona 4 / Revival, arte original):
+         pantallas con viñeta de tubo, rótulo mostaza con regla de sintonizador, teclas
+         de mando, navegación como botones de canal, tooltips de papel crema y madera,
+         niebla y barrido de fondo. No cambia tamaños ni áreas de clic. -->
+    <Style Selector=":is(Window).signal-mist Border.signalFogFloor, :is(Window).signal-mist Viewbox.signalFog, :is(Window).signal-mist Border.signalScan">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.card">
+      <Setter Property="BoxShadow" Value="{DynamicResource VineSignalCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.productCard:pointerover">
+      <Setter Property="BoxShadow" Value="{DynamicResource VineSignalCardShadowHover}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist TextBlock.h1">
+      <Setter Property="Background" Value="{DynamicResource VineSignalPlateBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalInkBrush}" />
+      <Setter Property="Padding" Value="14,2,16,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalCreamBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist TextBlock.statLabel, :is(Window).signal-mist TextBlock.sectionTitle, :is(Window).signal-mist TextBlock.eyebrow">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono" />
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalSageBrush}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- Botones: teclas de mando con borde mostaza; al pasar se encienden. -->
+    <Style Selector=":is(Window).signal-mist Button.small, :is(Window).signal-mist Button.seg, :is(Window).signal-mist Button.primary, :is(Window).signal-mist Button.danger, :is(Window).signal-mist Button.dangerOutline">
+      <Setter Property="Background" Value="{DynamicResource VineSignalKeyBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSignalEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalCreamBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Button.small:pointerover, :is(Window).signal-mist Button.small:focus-visible, :is(Window).signal-mist Button.seg:pointerover, :is(Window).signal-mist Button.seg:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Button.primary, :is(Window).signal-mist Button.seg.selected">
+      <Setter Property="Background" Value="{DynamicResource VineSignalLitBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Button.primary:pointerover, :is(Window).signal-mist Button.primary:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource VineSignalCreamBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSignalCreamBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Button.danger, :is(Window).signal-mist Button.dangerOutline">
+      <Setter Property="Foreground" Value="#FF6369" />
+      <Setter Property="BorderBrush" Value="#99FF6369" />
+    </Style>
+
+    <!-- Chips e insignias: etiquetas de pantalla en monoespaciada. -->
+    <Style Selector=":is(Window).signal-mist Border.chip TextBlock, :is(Window).signal-mist Border.pill TextBlock, :is(Window).signal-mist Border.badge TextBlock, :is(Window).signal-mist Border.fontBadge TextBlock">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.fontBadge.active">
+      <Setter Property="Background" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+
+    <!-- Campos hundidos en la carcasa; al enfocar, borde mostaza. -->
+    <Style Selector=":is(Window).signal-mist TextBox, :is(Window).signal-mist ComboBox, :is(Window).signal-mist NumericUpDown, :is(Window).signal-mist DatePicker">
+      <Setter Property="Background" Value="{DynamicResource VineSignalFieldBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSignalSageEdgeBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist TextBox:focus-within, :is(Window).signal-mist ComboBox:focus-within, :is(Window).signal-mist NumericUpDown:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist TextBox">
+      <Setter Property="SelectionBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource VineSignalInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi)">
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalStripesBrush}" />
+    </Style>
+
+    <!-- Tooltip: papel crema con marco de madera (la calidez del pueblo). -->
+    <Style Selector=":is(Window).signal-mist ToolTip">
+      <Setter Property="Background" Value="{DynamicResource VineSignalCreamBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalInkBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSignalWoodBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <!-- Barras: regla de sintonizador bajo la superior y sobre la inferior. -->
+    <Style Selector=":is(Window).signal-mist Border.topbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSignalTicksBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,5" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.statusbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSignalTicksBrush}" />
+      <Setter Property="BorderThickness" Value="0,5,0,0" />
+    </Style>
+
+    <!-- Navegación: botones de canal; rótulos salvia, el activo encendido en mostaza. -->
+    <Style Selector=":is(Window).signal-mist Border.nav">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSignalSageEdgeBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.nav TextBlock.navLabel">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="{DynamicResource VineHeadingFontFamily}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalSageBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.nav Path.navIcon">
+      <Setter Property="Stroke" Value="{DynamicResource VineSignalSageBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.nav Button.navItem:pointerover Border.navPill">
+      <Setter Property="Background" Value="{DynamicResource VineSignalHoverBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.nav Button.navItem:pointerover TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalCreamBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.nav Button.navItem.active Path.navIcon">
+      <Setter Property="Stroke" Value="{DynamicResource VineSignalInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).signal-mist Border.nav Button.navItem.active TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineSignalInkBrush}" />
+    </Style>
+
+    <!-- ══ Astral Atlas ════════════════════════════════════════════════
+         Gramática de css/temas.css (inspiración Genshin Impact, arte original): pergamino
+         y piedra pulida, filos dorados, estrella de cuatro puntas como marcador y una
+         constelación propia en el fondo. Tarjetas, navegación y titulares van por
+         recursos (VineCard*, VineNavActiveBrush, VineHeading*). No cambia tamaños. -->
+    <Style Selector=":is(Window).astral-atlas Viewbox.atlasLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas TextBlock.h1">
+      <Setter Property="Foreground" Value="{DynamicResource VineAtlasInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas TextBlock.statLabel, :is(Window).astral-atlas TextBlock.sectionTitle, :is(Window).astral-atlas TextBlock.eyebrow">
+      <Setter Property="Foreground" Value="{DynamicResource VineAtlasGoldTextBrush}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas Button.small:not(.primary), :is(Window).astral-atlas Button.seg">
+      <Setter Property="Background" Value="{DynamicResource VineAtlasStoneBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineAtlasGoldLineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="999" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas Button.small:not(.primary):pointerover, :is(Window).astral-atlas Button.seg:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineAtlasGoldBrush}" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas Button.primary">
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineAtlasGoldBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas ToolTip">
+      <Setter Property="Background" Value="{DynamicResource VineAtlasParchmentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineAtlasInkBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineAtlasGoldBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas Border.topbar, :is(Window).astral-atlas Border.statusbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineAtlasRuleBrush}" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineAtlasGoldBrush}" />
+    </Style>
+
+    <!-- ══ Wilds ═══════════════════════════════════════════════════════
+         Gramática de css/temas.css (inspiración Breath of the Wild, arte original): solo la
+         UI esencial, superficies mate y espaciosas, curvas de nivel en una esquina, anillo
+         ámbar como marcador y tooltips como paneles de pizarra con texto claro. -->
+    <Style Selector=":is(Window).wilds Viewbox.wildsLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).wilds TextBlock.statLabel, :is(Window).wilds TextBlock.sectionTitle, :is(Window).wilds TextBlock.eyebrow">
+      <Setter Property="Foreground" Value="{DynamicResource VineWildsSlateTextBrush}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).wilds Button.small:not(.primary), :is(Window).wilds Button.seg">
+      <Setter Property="Background" Value="{DynamicResource VineWildsSandBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineWildsLineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).wilds Button.small:not(.primary):pointerover, :is(Window).wilds Button.seg:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineWildsSlateBrush}" />
+    </Style>
+    <Style Selector=":is(Window).wilds ToolTip">
+      <Setter Property="Background" Value="{DynamicResource VineWildsPanelBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineWildsPanelTextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineWildsPanelEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).wilds Border.topbar, :is(Window).wilds Border.statusbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineWildsLineBrush}" />
+    </Style>
+    <Style Selector=":is(Window).wilds Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineWildsAmberBrush}" />
+    </Style>
+
+    <!-- ══ Skyward ═════════════════════════════════════════════════════
+         Gramática de css/temas.css (inspiración Tears of the Kingdom, arte original): piedra
+         petróleo, rejilla modular de nodos, islas poligonales suspendidas, línea de energía
+         jade y oro mineral. Energía contenida: sin glow amplio ni blur. -->
+    <Style Selector=":is(Window).skyward Viewbox.skywardLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).skyward TextBlock.statLabel, :is(Window).skyward TextBlock.sectionTitle, :is(Window).skyward TextBlock.eyebrow">
+      <Setter Property="Foreground" Value="{DynamicResource VineSkywardGoldBrush}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).skyward TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineSkywardGoldBrush}" />
+    </Style>
+    <Style Selector=":is(Window).skyward Button.small:not(.primary), :is(Window).skyward Button.seg">
+      <Setter Property="Background" Value="{DynamicResource VineSkywardStoneBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSkywardLineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).skyward Button.small:not(.primary):pointerover, :is(Window).skyward Button.seg:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).skyward Button.primary">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSkywardGoldBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).skyward ToolTip">
+      <Setter Property="Background" Value="{DynamicResource VineSkywardPopupBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSkywardGoldBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).skyward Border.topbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSkywardCircuitBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+    </Style>
+    <Style Selector=":is(Window).skyward Border.statusbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSkywardCircuitBrush}" />
+      <Setter Property="BorderThickness" Value="0,2,0,0" />
+    </Style>
+    <Style Selector=":is(Window).skyward Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineSkywardEnergyBrush}" />
+    </Style>
+
+    <!-- ══ Astral Atlas, Wilds y Skyward — Expresivo ═════════════════════
+         Paridad con css/temas.css: titulares con su fuente (VineHeadingFontFamily:
+         Cinzel, Marcellus SC o Philosopher, OFL, descargadas bajo demanda), marco
+         doble dorado (Astral Atlas), marco de pizarra con filo ámbar (Wilds) y
+         marco zonnan con costura de energía (Skyward). Solo bordes y sombras: no
+         cambian tamaños ni áreas de clic. Alto contraste retira la clase del tema. -->
+    <Style Selector=":is(Window).astral-atlas.thematic-expressive Border.card">
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineAtlasGoldBrush}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineThematicFrameShadow}" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas.thematic-expressive TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineAtlasGoldTextBrush}" />
+    </Style>
+    <Style Selector=":is(Window).astral-atlas.thematic-expressive Button.primary">
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).wilds.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineWildsSlateBrush}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource VineRadiusSm}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineThematicFrameShadow}" />
+    </Style>
+    <Style Selector=":is(Window).wilds.thematic-expressive TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineWildsSlateTextBrush}" />
+    </Style>
+    <Style Selector=":is(Window).wilds.thematic-expressive Button.small:not(.primary), :is(Window).wilds.thematic-expressive Button.seg">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector=":is(Window).skyward.thematic-expressive Border.card">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineSkywardGoldBrush}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineThematicFrameShadow}" />
+    </Style>
+    <Style Selector=":is(Window).skyward.thematic-expressive Button.primary">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <!-- El segmento elegido: las reglas de arriba pintan todo Button.seg con la piedra del tema
+         y, al ir después de Button.seg.selected, lo dejaban igual que los demás. Va al final
+         (también tras Expresivo) con el acento y su texto, como el activo de la web. -->
+    <Style Selector=":is(Window).astral-atlas Button.seg.selected, :is(Window).wilds Button.seg.selected, :is(Window).skyward Button.seg.selected">
+      <Setter Property="Background" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineOnPrimaryBrush}" />
+    </Style>
+
+    <!-- ══ Frontier, Wayfarer y Verdict ═════════════════════════════════
+         Gramática de css/temas.css (inspiración Star Wars Jedi: Fallen Order, Jedi: Survivor y
+         Danganronpa V3; arte original). Los tres comparten armazón: ThemeService rellena los
+         recursos VineTx* (segundo acento, tono cálido, filete, placa y popup) según el tema, y
+         aquí solo cambian radios y remates. Frontier: paneles técnicos de esquina casi recta;
+         Wayfarer: fichas con esquina curva y esquina técnica; Verdict: bloques rectos, placa
+         lima en el activo y sombra dura en Expresivo. No cambian tamaños ni áreas de clic. -->
+    <Style Selector=":is(Window).frontier Viewbox.frontierLayer, :is(Window).wayfarer Viewbox.wayfarerLayer, :is(Window).verdict Viewbox.verdictLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).frontier TextBlock.statLabel, :is(Window).wayfarer TextBlock.statLabel, :is(Window).verdict TextBlock.statLabel, :is(Window).frontier TextBlock.sectionTitle, :is(Window).wayfarer TextBlock.sectionTitle, :is(Window).verdict TextBlock.sectionTitle, :is(Window).frontier TextBlock.eyebrow, :is(Window).wayfarer TextBlock.eyebrow, :is(Window).verdict TextBlock.eyebrow, :is(Window).neon-circuit TextBlock.statLabel, :is(Window).voxel-grove TextBlock.statLabel, :is(Window).harvest TextBlock.statLabel, :is(Window).deep-sky TextBlock.statLabel, :is(Window).neon-circuit TextBlock.sectionTitle, :is(Window).voxel-grove TextBlock.sectionTitle, :is(Window).harvest TextBlock.sectionTitle, :is(Window).deep-sky TextBlock.sectionTitle, :is(Window).neon-circuit TextBlock.eyebrow, :is(Window).voxel-grove TextBlock.eyebrow, :is(Window).harvest TextBlock.eyebrow, :is(Window).deep-sky TextBlock.eyebrow, :is(Window).checkpoint TextBlock.statLabel, :is(Window).aetherline TextBlock.statLabel, :is(Window).inkwind TextBlock.statLabel, :is(Window).pelagic TextBlock.statLabel, :is(Window).checkpoint TextBlock.sectionTitle, :is(Window).aetherline TextBlock.sectionTitle, :is(Window).inkwind TextBlock.sectionTitle, :is(Window).pelagic TextBlock.sectionTitle, :is(Window).checkpoint TextBlock.eyebrow, :is(Window).aetherline TextBlock.eyebrow, :is(Window).inkwind TextBlock.eyebrow, :is(Window).pelagic TextBlock.eyebrow, :is(Window).hearthlight TextBlock.statLabel, :is(Window).lantern-hollow TextBlock.statLabel, :is(Window).hearthlight TextBlock.sectionTitle, :is(Window).lantern-hollow TextBlock.sectionTitle, :is(Window).hearthlight TextBlock.eyebrow, :is(Window).lantern-hollow TextBlock.eyebrow, :is(Window).monochrome-relay TextBlock.statLabel, :is(Window).visor-protocol TextBlock.statLabel, :is(Window).threshold TextBlock.statLabel, :is(Window).strandline TextBlock.statLabel, :is(Window).moonwell TextBlock.statLabel, :is(Window).monochrome-relay TextBlock.sectionTitle, :is(Window).visor-protocol TextBlock.sectionTitle, :is(Window).threshold TextBlock.sectionTitle, :is(Window).strandline TextBlock.sectionTitle, :is(Window).moonwell TextBlock.sectionTitle, :is(Window).monochrome-relay TextBlock.eyebrow, :is(Window).visor-protocol TextBlock.eyebrow, :is(Window).threshold TextBlock.eyebrow, :is(Window).strandline TextBlock.eyebrow, :is(Window).moonwell TextBlock.eyebrow, :is(Window).scarlet-silk TextBlock.statLabel, :is(Window).test-chamber TextBlock.statLabel, :is(Window).bathysphere TextBlock.statLabel, :is(Window).wasteland-terminal TextBlock.statLabel, :is(Window).atlas-drift TextBlock.statLabel, :is(Window).scarlet-silk TextBlock.sectionTitle, :is(Window).test-chamber TextBlock.sectionTitle, :is(Window).bathysphere TextBlock.sectionTitle, :is(Window).wasteland-terminal TextBlock.sectionTitle, :is(Window).atlas-drift TextBlock.sectionTitle, :is(Window).scarlet-silk TextBlock.eyebrow, :is(Window).test-chamber TextBlock.eyebrow, :is(Window).bathysphere TextBlock.eyebrow, :is(Window).wasteland-terminal TextBlock.eyebrow, :is(Window).atlas-drift TextBlock.eyebrow, :is(Window).regalia-manuscript TextBlock.statLabel, :is(Window).island-ledger TextBlock.statLabel, :is(Window).dunwall-ledger TextBlock.statLabel, :is(Window).lumiere-nocturne TextBlock.statLabel, :is(Window).chromatic-splash TextBlock.statLabel, :is(Window).arcade-felt TextBlock.statLabel, :is(Window).crew-console TextBlock.statLabel, :is(Window).neon-dossier TextBlock.statLabel, :is(Window).golden-paradox TextBlock.statLabel, :is(Window).twilight-cicada TextBlock.statLabel, :is(Window).frontier-journal TextBlock.statLabel, :is(Window).aether-edge TextBlock.statLabel, :is(Window).lunar-handshake TextBlock.statLabel, :is(Window).new-eridu-tape TextBlock.statLabel, :is(Window).astral-passage TextBlock.statLabel, :is(Window).regalia-manuscript TextBlock.sectionTitle, :is(Window).island-ledger TextBlock.sectionTitle, :is(Window).dunwall-ledger TextBlock.sectionTitle, :is(Window).lumiere-nocturne TextBlock.sectionTitle, :is(Window).chromatic-splash TextBlock.sectionTitle, :is(Window).arcade-felt TextBlock.sectionTitle, :is(Window).crew-console TextBlock.sectionTitle, :is(Window).neon-dossier TextBlock.sectionTitle, :is(Window).golden-paradox TextBlock.sectionTitle, :is(Window).twilight-cicada TextBlock.sectionTitle, :is(Window).frontier-journal TextBlock.sectionTitle, :is(Window).aether-edge TextBlock.sectionTitle, :is(Window).lunar-handshake TextBlock.sectionTitle, :is(Window).new-eridu-tape TextBlock.sectionTitle, :is(Window).astral-passage TextBlock.sectionTitle, :is(Window).regalia-manuscript TextBlock.eyebrow, :is(Window).island-ledger TextBlock.eyebrow, :is(Window).dunwall-ledger TextBlock.eyebrow, :is(Window).lumiere-nocturne TextBlock.eyebrow, :is(Window).chromatic-splash TextBlock.eyebrow, :is(Window).arcade-felt TextBlock.eyebrow, :is(Window).crew-console TextBlock.eyebrow, :is(Window).neon-dossier TextBlock.eyebrow, :is(Window).golden-paradox TextBlock.eyebrow, :is(Window).twilight-cicada TextBlock.eyebrow, :is(Window).frontier-journal TextBlock.eyebrow, :is(Window).aether-edge TextBlock.eyebrow, :is(Window).lunar-handshake TextBlock.eyebrow, :is(Window).new-eridu-tape TextBlock.eyebrow, :is(Window).astral-passage TextBlock.eyebrow">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxWarmBrush}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).frontier TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxWarmBrush}" />
+    </Style>
+    <Style Selector=":is(Window).wayfarer TextBlock.h2, :is(Window).verdict TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).frontier Button.small:not(.primary), :is(Window).wayfarer Button.small:not(.primary), :is(Window).verdict Button.small:not(.primary), :is(Window).frontier Button.seg:not(.selected), :is(Window).wayfarer Button.seg:not(.selected), :is(Window).verdict Button.seg:not(.selected), :is(Window).neon-circuit Button.small:not(.primary), :is(Window).voxel-grove Button.small:not(.primary), :is(Window).harvest Button.small:not(.primary), :is(Window).deep-sky Button.small:not(.primary), :is(Window).neon-circuit Button.seg:not(.selected), :is(Window).voxel-grove Button.seg:not(.selected), :is(Window).harvest Button.seg:not(.selected), :is(Window).deep-sky Button.seg:not(.selected), :is(Window).checkpoint Button.small:not(.primary), :is(Window).aetherline Button.small:not(.primary), :is(Window).inkwind Button.small:not(.primary), :is(Window).pelagic Button.small:not(.primary), :is(Window).checkpoint Button.seg:not(.selected), :is(Window).aetherline Button.seg:not(.selected), :is(Window).inkwind Button.seg:not(.selected), :is(Window).pelagic Button.seg:not(.selected), :is(Window).hearthlight Button.small:not(.primary), :is(Window).lantern-hollow Button.small:not(.primary), :is(Window).hearthlight Button.seg:not(.selected), :is(Window).lantern-hollow Button.seg:not(.selected), :is(Window).monochrome-relay Button.small:not(.primary), :is(Window).visor-protocol Button.small:not(.primary), :is(Window).threshold Button.small:not(.primary), :is(Window).strandline Button.small:not(.primary), :is(Window).moonwell Button.small:not(.primary), :is(Window).monochrome-relay Button.seg:not(.selected), :is(Window).visor-protocol Button.seg:not(.selected), :is(Window).threshold Button.seg:not(.selected), :is(Window).strandline Button.seg:not(.selected), :is(Window).moonwell Button.seg:not(.selected), :is(Window).scarlet-silk Button.small:not(.primary), :is(Window).test-chamber Button.small:not(.primary), :is(Window).bathysphere Button.small:not(.primary), :is(Window).wasteland-terminal Button.small:not(.primary), :is(Window).atlas-drift Button.small:not(.primary), :is(Window).scarlet-silk Button.seg:not(.selected), :is(Window).test-chamber Button.seg:not(.selected), :is(Window).bathysphere Button.seg:not(.selected), :is(Window).wasteland-terminal Button.seg:not(.selected), :is(Window).atlas-drift Button.seg:not(.selected), :is(Window).regalia-manuscript Button.small:not(.primary), :is(Window).island-ledger Button.small:not(.primary), :is(Window).dunwall-ledger Button.small:not(.primary), :is(Window).lumiere-nocturne Button.small:not(.primary), :is(Window).chromatic-splash Button.small:not(.primary), :is(Window).arcade-felt Button.small:not(.primary), :is(Window).crew-console Button.small:not(.primary), :is(Window).neon-dossier Button.small:not(.primary), :is(Window).golden-paradox Button.small:not(.primary), :is(Window).twilight-cicada Button.small:not(.primary), :is(Window).frontier-journal Button.small:not(.primary), :is(Window).aether-edge Button.small:not(.primary), :is(Window).lunar-handshake Button.small:not(.primary), :is(Window).new-eridu-tape Button.small:not(.primary), :is(Window).astral-passage Button.small:not(.primary), :is(Window).regalia-manuscript Button.seg:not(.selected), :is(Window).island-ledger Button.seg:not(.selected), :is(Window).dunwall-ledger Button.seg:not(.selected), :is(Window).lumiere-nocturne Button.seg:not(.selected), :is(Window).chromatic-splash Button.seg:not(.selected), :is(Window).arcade-felt Button.seg:not(.selected), :is(Window).crew-console Button.seg:not(.selected), :is(Window).neon-dossier Button.seg:not(.selected), :is(Window).golden-paradox Button.seg:not(.selected), :is(Window).twilight-cicada Button.seg:not(.selected), :is(Window).frontier-journal Button.seg:not(.selected), :is(Window).aether-edge Button.seg:not(.selected), :is(Window).lunar-handshake Button.seg:not(.selected), :is(Window).new-eridu-tape Button.seg:not(.selected), :is(Window).astral-passage Button.seg:not(.selected)">
+      <Setter Property="Background" Value="{DynamicResource VineTxPlateBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxLineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).frontier Button.small:not(.primary):pointerover, :is(Window).wayfarer Button.small:not(.primary):pointerover, :is(Window).verdict Button.small:not(.primary):pointerover, :is(Window).frontier Button.seg:not(.selected):pointerover, :is(Window).wayfarer Button.seg:not(.selected):pointerover, :is(Window).verdict Button.seg:not(.selected):pointerover, :is(Window).neon-circuit Button.small:not(.primary):pointerover, :is(Window).voxel-grove Button.small:not(.primary):pointerover, :is(Window).harvest Button.small:not(.primary):pointerover, :is(Window).deep-sky Button.small:not(.primary):pointerover, :is(Window).neon-circuit Button.seg:not(.selected):pointerover, :is(Window).voxel-grove Button.seg:not(.selected):pointerover, :is(Window).harvest Button.seg:not(.selected):pointerover, :is(Window).deep-sky Button.seg:not(.selected):pointerover, :is(Window).checkpoint Button.small:not(.primary):pointerover, :is(Window).aetherline Button.small:not(.primary):pointerover, :is(Window).inkwind Button.small:not(.primary):pointerover, :is(Window).pelagic Button.small:not(.primary):pointerover, :is(Window).checkpoint Button.seg:not(.selected):pointerover, :is(Window).aetherline Button.seg:not(.selected):pointerover, :is(Window).inkwind Button.seg:not(.selected):pointerover, :is(Window).pelagic Button.seg:not(.selected):pointerover, :is(Window).hearthlight Button.small:not(.primary):pointerover, :is(Window).lantern-hollow Button.small:not(.primary):pointerover, :is(Window).hearthlight Button.seg:not(.selected):pointerover, :is(Window).lantern-hollow Button.seg:not(.selected):pointerover, :is(Window).monochrome-relay Button.small:not(.primary):pointerover, :is(Window).visor-protocol Button.small:not(.primary):pointerover, :is(Window).threshold Button.small:not(.primary):pointerover, :is(Window).strandline Button.small:not(.primary):pointerover, :is(Window).moonwell Button.small:not(.primary):pointerover, :is(Window).monochrome-relay Button.seg:not(.selected):pointerover, :is(Window).visor-protocol Button.seg:not(.selected):pointerover, :is(Window).threshold Button.seg:not(.selected):pointerover, :is(Window).strandline Button.seg:not(.selected):pointerover, :is(Window).moonwell Button.seg:not(.selected):pointerover, :is(Window).scarlet-silk Button.small:not(.primary):pointerover, :is(Window).test-chamber Button.small:not(.primary):pointerover, :is(Window).bathysphere Button.small:not(.primary):pointerover, :is(Window).wasteland-terminal Button.small:not(.primary):pointerover, :is(Window).atlas-drift Button.small:not(.primary):pointerover, :is(Window).scarlet-silk Button.seg:not(.selected):pointerover, :is(Window).test-chamber Button.seg:not(.selected):pointerover, :is(Window).bathysphere Button.seg:not(.selected):pointerover, :is(Window).wasteland-terminal Button.seg:not(.selected):pointerover, :is(Window).atlas-drift Button.seg:not(.selected):pointerover, :is(Window).regalia-manuscript Button.small:not(.primary):pointerover, :is(Window).island-ledger Button.small:not(.primary):pointerover, :is(Window).dunwall-ledger Button.small:not(.primary):pointerover, :is(Window).lumiere-nocturne Button.small:not(.primary):pointerover, :is(Window).chromatic-splash Button.small:not(.primary):pointerover, :is(Window).arcade-felt Button.small:not(.primary):pointerover, :is(Window).crew-console Button.small:not(.primary):pointerover, :is(Window).neon-dossier Button.small:not(.primary):pointerover, :is(Window).golden-paradox Button.small:not(.primary):pointerover, :is(Window).twilight-cicada Button.small:not(.primary):pointerover, :is(Window).frontier-journal Button.small:not(.primary):pointerover, :is(Window).aether-edge Button.small:not(.primary):pointerover, :is(Window).lunar-handshake Button.small:not(.primary):pointerover, :is(Window).new-eridu-tape Button.small:not(.primary):pointerover, :is(Window).astral-passage Button.small:not(.primary):pointerover, :is(Window).regalia-manuscript Button.seg:not(.selected):pointerover, :is(Window).island-ledger Button.seg:not(.selected):pointerover, :is(Window).dunwall-ledger Button.seg:not(.selected):pointerover, :is(Window).lumiere-nocturne Button.seg:not(.selected):pointerover, :is(Window).chromatic-splash Button.seg:not(.selected):pointerover, :is(Window).arcade-felt Button.seg:not(.selected):pointerover, :is(Window).crew-console Button.seg:not(.selected):pointerover, :is(Window).neon-dossier Button.seg:not(.selected):pointerover, :is(Window).golden-paradox Button.seg:not(.selected):pointerover, :is(Window).twilight-cicada Button.seg:not(.selected):pointerover, :is(Window).frontier-journal Button.seg:not(.selected):pointerover, :is(Window).aether-edge Button.seg:not(.selected):pointerover, :is(Window).lunar-handshake Button.seg:not(.selected):pointerover, :is(Window).new-eridu-tape Button.seg:not(.selected):pointerover, :is(Window).astral-passage Button.seg:not(.selected):pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).frontier Button.seg.selected, :is(Window).wayfarer Button.seg.selected, :is(Window).verdict Button.seg.selected, :is(Window).neon-circuit Button.seg.selected, :is(Window).voxel-grove Button.seg.selected, :is(Window).harvest Button.seg.selected, :is(Window).deep-sky Button.seg.selected, :is(Window).checkpoint Button.seg.selected, :is(Window).aetherline Button.seg.selected, :is(Window).inkwind Button.seg.selected, :is(Window).pelagic Button.seg.selected, :is(Window).hearthlight Button.seg.selected, :is(Window).lantern-hollow Button.seg.selected, :is(Window).monochrome-relay Button.seg.selected, :is(Window).visor-protocol Button.seg.selected, :is(Window).threshold Button.seg.selected, :is(Window).strandline Button.seg.selected, :is(Window).moonwell Button.seg.selected, :is(Window).scarlet-silk Button.seg.selected, :is(Window).test-chamber Button.seg.selected, :is(Window).bathysphere Button.seg.selected, :is(Window).wasteland-terminal Button.seg.selected, :is(Window).atlas-drift Button.seg.selected, :is(Window).regalia-manuscript Button.seg.selected, :is(Window).island-ledger Button.seg.selected, :is(Window).dunwall-ledger Button.seg.selected, :is(Window).lumiere-nocturne Button.seg.selected, :is(Window).chromatic-splash Button.seg.selected, :is(Window).arcade-felt Button.seg.selected, :is(Window).crew-console Button.seg.selected, :is(Window).neon-dossier Button.seg.selected, :is(Window).golden-paradox Button.seg.selected, :is(Window).twilight-cicada Button.seg.selected, :is(Window).frontier-journal Button.seg.selected, :is(Window).aether-edge Button.seg.selected, :is(Window).lunar-handshake Button.seg.selected, :is(Window).new-eridu-tape Button.seg.selected, :is(Window).astral-passage Button.seg.selected">
+      <Setter Property="Background" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineOnPrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).frontier Button.small:not(.primary), :is(Window).frontier Button.seg, :is(Window).frontier Button.primary">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).wayfarer Button.primary">
+      <Setter Property="CornerRadius" Value="10,3,10,3" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+    </Style>
+    <Style Selector=":is(Window).verdict Button.small:not(.primary), :is(Window).verdict Button.seg, :is(Window).verdict Button.primary">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).verdict Button.primary">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,3,3" />
+    </Style>
+    <Style Selector=":is(Window).frontier ToolTip, :is(Window).wayfarer ToolTip, :is(Window).verdict ToolTip, :is(Window).neon-circuit ToolTip, :is(Window).voxel-grove ToolTip, :is(Window).harvest ToolTip, :is(Window).deep-sky ToolTip, :is(Window).checkpoint ToolTip, :is(Window).aetherline ToolTip, :is(Window).inkwind ToolTip, :is(Window).pelagic ToolTip, :is(Window).hearthlight ToolTip, :is(Window).lantern-hollow ToolTip, :is(Window).monochrome-relay ToolTip, :is(Window).visor-protocol ToolTip, :is(Window).threshold ToolTip, :is(Window).strandline ToolTip, :is(Window).moonwell ToolTip, :is(Window).scarlet-silk ToolTip, :is(Window).test-chamber ToolTip, :is(Window).bathysphere ToolTip, :is(Window).wasteland-terminal ToolTip, :is(Window).atlas-drift ToolTip, :is(Window).regalia-manuscript ToolTip, :is(Window).island-ledger ToolTip, :is(Window).dunwall-ledger ToolTip, :is(Window).lumiere-nocturne ToolTip, :is(Window).chromatic-splash ToolTip, :is(Window).arcade-felt ToolTip, :is(Window).crew-console ToolTip, :is(Window).neon-dossier ToolTip, :is(Window).golden-paradox ToolTip, :is(Window).twilight-cicada ToolTip, :is(Window).frontier-journal ToolTip, :is(Window).aether-edge ToolTip, :is(Window).lunar-handshake ToolTip, :is(Window).new-eridu-tape ToolTip, :is(Window).astral-passage ToolTip">
+      <Setter Property="Background" Value="{DynamicResource VineTxPopupBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VineTextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxLineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).verdict ToolTip">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).frontier Border.topbar, :is(Window).wayfarer Border.topbar, :is(Window).verdict Border.topbar, :is(Window).neon-circuit Border.topbar, :is(Window).voxel-grove Border.topbar, :is(Window).harvest Border.topbar, :is(Window).deep-sky Border.topbar, :is(Window).checkpoint Border.topbar, :is(Window).aetherline Border.topbar, :is(Window).inkwind Border.topbar, :is(Window).pelagic Border.topbar, :is(Window).hearthlight Border.topbar, :is(Window).lantern-hollow Border.topbar, :is(Window).monochrome-relay Border.topbar, :is(Window).visor-protocol Border.topbar, :is(Window).threshold Border.topbar, :is(Window).strandline Border.topbar, :is(Window).moonwell Border.topbar, :is(Window).scarlet-silk Border.topbar, :is(Window).test-chamber Border.topbar, :is(Window).bathysphere Border.topbar, :is(Window).wasteland-terminal Border.topbar, :is(Window).atlas-drift Border.topbar, :is(Window).regalia-manuscript Border.topbar, :is(Window).island-ledger Border.topbar, :is(Window).dunwall-ledger Border.topbar, :is(Window).lumiere-nocturne Border.topbar, :is(Window).chromatic-splash Border.topbar, :is(Window).arcade-felt Border.topbar, :is(Window).crew-console Border.topbar, :is(Window).neon-dossier Border.topbar, :is(Window).golden-paradox Border.topbar, :is(Window).twilight-cicada Border.topbar, :is(Window).frontier-journal Border.topbar, :is(Window).aether-edge Border.topbar, :is(Window).lunar-handshake Border.topbar, :is(Window).new-eridu-tape Border.topbar, :is(Window).astral-passage Border.topbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxRuleBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+    </Style>
+    <Style Selector=":is(Window).frontier Border.statusbar, :is(Window).wayfarer Border.statusbar, :is(Window).verdict Border.statusbar, :is(Window).neon-circuit Border.statusbar, :is(Window).voxel-grove Border.statusbar, :is(Window).harvest Border.statusbar, :is(Window).deep-sky Border.statusbar, :is(Window).checkpoint Border.statusbar, :is(Window).aetherline Border.statusbar, :is(Window).inkwind Border.statusbar, :is(Window).pelagic Border.statusbar, :is(Window).hearthlight Border.statusbar, :is(Window).lantern-hollow Border.statusbar, :is(Window).monochrome-relay Border.statusbar, :is(Window).visor-protocol Border.statusbar, :is(Window).threshold Border.statusbar, :is(Window).strandline Border.statusbar, :is(Window).moonwell Border.statusbar, :is(Window).scarlet-silk Border.statusbar, :is(Window).test-chamber Border.statusbar, :is(Window).bathysphere Border.statusbar, :is(Window).wasteland-terminal Border.statusbar, :is(Window).atlas-drift Border.statusbar, :is(Window).regalia-manuscript Border.statusbar, :is(Window).island-ledger Border.statusbar, :is(Window).dunwall-ledger Border.statusbar, :is(Window).lumiere-nocturne Border.statusbar, :is(Window).chromatic-splash Border.statusbar, :is(Window).arcade-felt Border.statusbar, :is(Window).crew-console Border.statusbar, :is(Window).neon-dossier Border.statusbar, :is(Window).golden-paradox Border.statusbar, :is(Window).twilight-cicada Border.statusbar, :is(Window).frontier-journal Border.statusbar, :is(Window).aether-edge Border.statusbar, :is(Window).lunar-handshake Border.statusbar, :is(Window).new-eridu-tape Border.statusbar, :is(Window).astral-passage Border.statusbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxRuleBrush}" />
+      <Setter Property="BorderThickness" Value="0,2,0,0" />
+    </Style>
+    <Style Selector=":is(Window).wayfarer Border.nav Button.navItem.active Border.navIndicator, :is(Window).verdict Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).verdict Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).verdict Border.nav Button.navItem.active Path.navIcon">
+      <Setter Property="Stroke" Value="{DynamicResource VineOnPrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).verdict Border.nav Button.navItem.active TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineOnPrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).frontier Border.card">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).wayfarer Border.card">
+      <Setter Property="CornerRadius" Value="14,4,14,4" />
+    </Style>
+    <Style Selector=":is(Window).verdict Border.card">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <!-- Expresivo: marco propio (VineThematicFrameShadow: testigo naranja y escuadra, doble marco
+         de bronce o sombra dura lima) y filo de tarjeta más marcado. -->
+    <Style Selector=":is(Window).frontier.thematic-expressive Border.card, :is(Window).wayfarer.thematic-expressive Border.card, :is(Window).verdict.thematic-expressive Border.card, :is(Window).neon-circuit.thematic-expressive Border.card, :is(Window).voxel-grove.thematic-expressive Border.card, :is(Window).harvest.thematic-expressive Border.card, :is(Window).deep-sky.thematic-expressive Border.card, :is(Window).checkpoint.thematic-expressive Border.card, :is(Window).aetherline.thematic-expressive Border.card, :is(Window).inkwind.thematic-expressive Border.card, :is(Window).pelagic.thematic-expressive Border.card, :is(Window).hearthlight.thematic-expressive Border.card, :is(Window).lantern-hollow.thematic-expressive Border.card, :is(Window).monochrome-relay.thematic-expressive Border.card, :is(Window).visor-protocol.thematic-expressive Border.card, :is(Window).threshold.thematic-expressive Border.card, :is(Window).strandline.thematic-expressive Border.card, :is(Window).moonwell.thematic-expressive Border.card, :is(Window).scarlet-silk.thematic-expressive Border.card, :is(Window).test-chamber.thematic-expressive Border.card, :is(Window).bathysphere.thematic-expressive Border.card, :is(Window).wasteland-terminal.thematic-expressive Border.card, :is(Window).atlas-drift.thematic-expressive Border.card, :is(Window).regalia-manuscript.thematic-expressive Border.card, :is(Window).island-ledger.thematic-expressive Border.card, :is(Window).dunwall-ledger.thematic-expressive Border.card, :is(Window).lumiere-nocturne.thematic-expressive Border.card, :is(Window).chromatic-splash.thematic-expressive Border.card, :is(Window).arcade-felt.thematic-expressive Border.card, :is(Window).crew-console.thematic-expressive Border.card, :is(Window).neon-dossier.thematic-expressive Border.card, :is(Window).golden-paradox.thematic-expressive Border.card, :is(Window).twilight-cicada.thematic-expressive Border.card, :is(Window).frontier-journal.thematic-expressive Border.card, :is(Window).aether-edge.thematic-expressive Border.card, :is(Window).lunar-handshake.thematic-expressive Border.card, :is(Window).new-eridu-tape.thematic-expressive Border.card, :is(Window).astral-passage.thematic-expressive Border.card">
+      <Setter Property="BoxShadow" Value="{DynamicResource VineThematicFrameShadow}" />
+    </Style>
+    <Style Selector=":is(Window).frontier.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).wayfarer.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxWarmBrush}" />
+      <Setter Property="CornerRadius" Value="18,4,18,4" />
+    </Style>
+    <Style Selector=":is(Window).verdict.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTextBrush}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+
+    <!-- ══ Neon Circuit, Voxel Grove, Harvest y Deep Sky ═════════════════
+         Gramática de css/temas.css (inspiración Cyberpunk 2077, Minecraft, Stardew Valley y
+         Outer Wilds; arte original). Comparten el armazón VineTx* de arriba y aquí solo cambian
+         radios y remates. Neon Circuit: módulos rectos con chaflán amarillo y filo cian; Voxel
+         Grove: bloques biselados con sombra dura y base gruesa en el primario; Harvest: fichas
+         redondeadas con doble marco de madera y marcador de hoja; Deep Sky: paneles de esquina
+         redonda, primario en píldora y rótulos monoespaciados. No cambian áreas de clic. -->
+    <Style Selector=":is(Window).neon-circuit Viewbox.neonLayer, :is(Window).voxel-grove Viewbox.voxelLayer, :is(Window).harvest Viewbox.harvestLayer, :is(Window).deep-sky Viewbox.deepSkyLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).neon-circuit TextBlock.h2, :is(Window).harvest TextBlock.h2, :is(Window).deep-sky TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).voxel-grove TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxWarmBrush}" />
+    </Style>
+    <Style Selector=":is(Window).neon-circuit Button.small:not(.primary), :is(Window).neon-circuit Button.seg, :is(Window).neon-circuit Button.primary">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).neon-circuit Button.primary">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+    </Style>
+    <Style Selector=":is(Window).neon-circuit ToolTip">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="BorderThickness" Value="3,1,1,1" />
+    </Style>
+    <Style Selector=":is(Window).neon-circuit Border.card, :is(Window).neon-circuit Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).neon-circuit Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).neon-circuit.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).voxel-grove Button.small:not(.primary), :is(Window).voxel-grove Button.seg, :is(Window).voxel-grove Button.primary">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).voxel-grove Button.primary">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+    </Style>
+    <Style Selector=":is(Window).voxel-grove ToolTip">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).voxel-grove Border.card">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).voxel-grove Border.nav Button.navItem Border.navPill, :is(Window).voxel-grove Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).harvest Button.small:not(.primary), :is(Window).harvest Button.seg, :is(Window).harvest Button.primary">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector=":is(Window).harvest Button.primary">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+    </Style>
+    <Style Selector=":is(Window).harvest ToolTip">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).harvest Border.card">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).harvest Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector=":is(Window).harvest Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineTxSparkBrush}" />
+      <Setter Property="CornerRadius" Value="0,6,0,6" />
+    </Style>
+    <Style Selector=":is(Window).harvest.thematic-expressive Border.card">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).deep-sky Button.small:not(.primary), :is(Window).deep-sky Button.seg, :is(Window).deep-sky Button.primary">
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector=":is(Window).deep-sky Button.primary">
+      <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <Style Selector=":is(Window).deep-sky ToolTip">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector=":is(Window).deep-sky Border.card, :is(Window).deep-sky Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector=":is(Window).deep-sky TextBlock.statLabel, :is(Window).deep-sky TextBlock.eyebrow">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+    </Style>
+    <Style Selector=":is(Window).deep-sky.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+
+    <!-- ══ Checkpoint, Aetherline, Inkwind y Pelagic ════════════════════
+         Gramática de css/temas.css (inspiración Papers, Please, Final Fantasy VII Rebirth, Ghost
+         of Tsushima y Subnautica; arte original). Comparten el armazón VineTx* de arriba y aquí
+         solo cambian radios y remates. Checkpoint: fichas rectas con repisa de papel y rótulos
+         monoespaciados; Aetherline: paneles finos con corriente cian arriba; Inkwind: carteles sin
+         radio, filete grueso de tinta y activo en bloque de tinta; Pelagic: vidrio de cabina
+         redondeado con canto interior y baliza. No cambian áreas de clic. -->
+    <Style Selector=":is(Window).checkpoint Viewbox.checkpointLayer, :is(Window).aetherline Viewbox.aetherLayer, :is(Window).inkwind Viewbox.inkwindLayer, :is(Window).pelagic Viewbox.pelagicLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).checkpoint TextBlock.h2, :is(Window).pelagic TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).aetherline TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).checkpoint Button.small:not(.primary), :is(Window).checkpoint Button.seg, :is(Window).checkpoint Button.primary">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).checkpoint Button.primary">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).checkpoint ToolTip">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).checkpoint Border.card">
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).checkpoint Border.nav Button.navItem Border.navPill, :is(Window).checkpoint Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).checkpoint TextBlock.statLabel, :is(Window).checkpoint TextBlock.eyebrow">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+    </Style>
+    <Style Selector=":is(Window).aetherline Button.small:not(.primary), :is(Window).aetherline Button.seg, :is(Window).aetherline Button.primary">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).aetherline Button.primary">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxWarmBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector=":is(Window).aetherline ToolTip">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector=":is(Window).aetherline Border.card">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).aetherline Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).aetherline Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineTxProgressBrush}" />
+    </Style>
+    <Style Selector=":is(Window).inkwind Button.small:not(.primary), :is(Window).inkwind Button.seg, :is(Window).inkwind Button.primary">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).inkwind Button.primary">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+    </Style>
+    <Style Selector=":is(Window).inkwind ToolTip">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="1,3,1,1" />
+    </Style>
+    <Style Selector=":is(Window).inkwind Border.card">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).inkwind Border.nav Button.navItem Border.navPill, :is(Window).inkwind Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).inkwind Border.nav Button.navItem.active Path.navIcon">
+      <Setter Property="Stroke" Value="{DynamicResource VineTxPopupBrush}" />
+    </Style>
+    <Style Selector=":is(Window).inkwind Border.nav Button.navItem.active TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxPopupBrush}" />
+    </Style>
+    <Style Selector=":is(Window).pelagic Button.small:not(.primary), :is(Window).pelagic Button.seg, :is(Window).pelagic Button.primary">
+      <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style Selector=":is(Window).pelagic ToolTip">
+      <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style Selector=":is(Window).pelagic Border.card">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).pelagic Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style Selector=":is(Window).pelagic Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).pelagic.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+
+    <!-- ══ Hearthlight y Lantern Hollow (Estacionales) ══════════════════
+         Gramática de css/temas.css (Navidad y Halloween; arte original). Comparten el armazón VineTx*
+         de arriba y aquí solo cambian radios y remates. Hearthlight: superficies suaves con cinta de
+         arándano, filete de oro y marco de felicitación en Expresivo; Lantern Hollow: paneles nocturnos
+         con canto malva y franja de papel recortado en Expresivo. Estáticos: sin parpadeo ni bucles.
+         No cambian áreas de clic. -->
+    <Style Selector=":is(Window).hearthlight Viewbox.hearthLayer, :is(Window).lantern-hollow Viewbox.lanternLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).hearthlight TextBlock.h2, :is(Window).lantern-hollow TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).hearthlight Button.small:not(.primary), :is(Window).hearthlight Button.seg, :is(Window).hearthlight Button.primary">
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector=":is(Window).hearthlight ToolTip">
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector=":is(Window).hearthlight Border.card">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).hearthlight Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector=":is(Window).hearthlight Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="Background" Value="{DynamicResource VineTxProgressBrush}" />
+    </Style>
+    <Style Selector=":is(Window).lantern-hollow Button.small:not(.primary), :is(Window).lantern-hollow Button.seg, :is(Window).lantern-hollow Button.primary">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector=":is(Window).lantern-hollow ToolTip">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector=":is(Window).lantern-hollow Border.card">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).lantern-hollow Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector=":is(Window).lantern-hollow Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <!-- ══ Monochrome Relay, Visor Protocol, Threshold, Strandline y Moonwell ══════
+         Gramática de css/temas.css (inspiración NieR: Automata, Metroid Prime, Control, Death Stranding
+         y Hades II; arte original). Comparten el armazón VineTx* de arriba y aquí solo cambian radios y
+         remates. Monochrome Relay: módulos sin radio con marco doble y activo como bloque de tinta;
+         Visor Protocol: paneles con chaflán cian; Threshold: rectángulos duros con filete rojo y banda
+         roja en el activo; Strandline: paneles de instrumento con nodo ámbar; Moonwell: obsidiana con
+         filete de bronce, chips ovalados y doble marco en Expresivo. No cambian áreas de clic. -->
+    <Style Selector=":is(Window).monochrome-relay Viewbox.relayLayer, :is(Window).visor-protocol Viewbox.visorLayer, :is(Window).threshold Viewbox.thresholdLayer, :is(Window).strandline Viewbox.strandLayer, :is(Window).moonwell Viewbox.moonwellLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).visor-protocol TextBlock.h2, :is(Window).strandline TextBlock.h2, :is(Window).moonwell TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).monochrome-relay TextBlock.statLabel, :is(Window).monochrome-relay TextBlock.eyebrow, :is(Window).threshold TextBlock.statLabel, :is(Window).threshold TextBlock.eyebrow">
+      <Setter Property="Foreground" Value="{DynamicResource VineTextBrush}" />
+    </Style>
+    <Style Selector=":is(Window).monochrome-relay Button.small:not(.primary), :is(Window).monochrome-relay Button.seg, :is(Window).monochrome-relay Button.primary, :is(Window).threshold Button.small:not(.primary), :is(Window).threshold Button.seg, :is(Window).threshold Button.primary">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).monochrome-relay ToolTip, :is(Window).threshold ToolTip">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).monochrome-relay Border.card, :is(Window).threshold Border.card">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).monochrome-relay Border.nav Button.navItem Border.navPill, :is(Window).monochrome-relay Border.nav Button.navItem.active Border.navIndicator, :is(Window).threshold Border.nav Button.navItem Border.navPill, :is(Window).threshold Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).monochrome-relay Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineTxWarmBrush}" />
+    </Style>
+    <Style Selector=":is(Window).monochrome-relay Border.nav Button.navItem.active Path.navIcon">
+      <Setter Property="Stroke" Value="{DynamicResource VineOnPrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).monochrome-relay Border.nav Button.navItem.active TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VineOnPrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).threshold Button.primary">
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector=":is(Window).threshold Border.topbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTextBrush}" />
+    </Style>
+    <Style Selector=":is(Window).threshold.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTextBrush}" />
+    </Style>
+    <Style Selector=":is(Window).visor-protocol Button.small:not(.primary), :is(Window).visor-protocol Button.seg, :is(Window).visor-protocol Button.primary">
+      <Setter Property="CornerRadius" Value="0,4,0,4" />
+    </Style>
+    <Style Selector=":is(Window).visor-protocol ToolTip">
+      <Setter Property="CornerRadius" Value="0,6,0,6" />
+    </Style>
+    <Style Selector=":is(Window).visor-protocol Border.card">
+      <Setter Property="CornerRadius" Value="0,8,0,8" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).visor-protocol Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="0,5,0,5" />
+    </Style>
+    <Style Selector=":is(Window).visor-protocol Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).visor-protocol.thematic-expressive Border.card, :is(Window).strandline.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).strandline Button.small:not(.primary), :is(Window).strandline Button.seg, :is(Window).strandline Button.primary">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).strandline ToolTip">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).strandline Border.card">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).strandline Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).strandline Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineTxWarmBrush}" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).moonwell Button.small:not(.primary), :is(Window).moonwell Button.seg, :is(Window).moonwell Button.primary">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).moonwell ToolTip">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector=":is(Window).moonwell Border.card">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).moonwell Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).moonwell Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineTxSparkBrush}" />
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <!-- ══ Scarlet Silk, Test Chamber, Bathysphere, Wasteland Terminal y Atlas Drift ══════
+         Gramática de css/temas.css (inspiración Hollow Knight: Silksong, Portal 2, BioShock, Fallout y
+         No Man's Sky; arte original). Comparten el armazón VineTx* de arriba y aquí solo cambian radios y
+         remates. Scarlet Silk: puntas apenas insinuadas y filo marfil; Test Chamber: paneles blancos con
+         bisel; Bathysphere: marco déco de doble línea de latón; Wasteland Terminal: pantalla de fósforo
+         con cursor estático; Atlas Drift: banda superior de azul cielo. No cambian áreas de clic. -->
+    <Style Selector=":is(Window).scarlet-silk Viewbox.silkLayer, :is(Window).test-chamber Viewbox.chamberLayer, :is(Window).bathysphere Viewbox.bathyLayer, :is(Window).wasteland-terminal Viewbox.wasteLayer, :is(Window).atlas-drift Viewbox.driftLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).scarlet-silk TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).bathysphere TextBlock.h2, :is(Window).wasteland-terminal TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).scarlet-silk Button.small:not(.primary), :is(Window).scarlet-silk Button.seg, :is(Window).scarlet-silk Button.primary">
+      <Setter Property="CornerRadius" Value="2,8,2,8" />
+    </Style>
+    <Style Selector=":is(Window).scarlet-silk ToolTip, :is(Window).atlas-drift ToolTip, :is(Window).wasteland-terminal ToolTip">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).scarlet-silk Border.card">
+      <Setter Property="CornerRadius" Value="3,12,3,12" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).scarlet-silk Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).scarlet-silk Border.nav Button.navItem.active Border.navIndicator, :is(Window).wasteland-terminal Border.nav Button.navItem.active Border.navIndicator, :is(Window).test-chamber Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).test-chamber Button.small:not(.primary), :is(Window).test-chamber Button.seg, :is(Window).test-chamber Button.primary, :is(Window).bathysphere Button.small:not(.primary), :is(Window).bathysphere Button.seg, :is(Window).bathysphere Button.primary">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).test-chamber Button.primary">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=":is(Window).test-chamber ToolTip, :is(Window).bathysphere ToolTip">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).test-chamber Border.card, :is(Window).bathysphere Border.card">
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).test-chamber Border.nav Button.navItem Border.navPill, :is(Window).bathysphere Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).test-chamber Border.statusbar">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).bathysphere Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="Background" Value="{DynamicResource VineTxRuleBrush}" />
+      <Setter Property="CornerRadius" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).bathysphere.thematic-expressive Border.card, :is(Window).wasteland-terminal.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).wasteland-terminal Button.small:not(.primary), :is(Window).wasteland-terminal Button.seg, :is(Window).wasteland-terminal Button.primary">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).wasteland-terminal Border.card, :is(Window).atlas-drift Border.card">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).wasteland-terminal Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).atlas-drift Button.small:not(.primary), :is(Window).atlas-drift Button.seg, :is(Window).atlas-drift Button.primary">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).atlas-drift Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).atlas-drift Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <!-- ══ Regalia Manuscript, Island Ledger, Dunwall Ledger, Lumière Nocturne y Chromatic Splash ══════
+         Gramática de css/temas.css (inspiración Metaphor: ReFantazio, Animal Crossing: New Horizons, Dishonored,
+         Clair Obscur: Expedition 33 y Splatoon 3; arte original). Comparten el armazón VineTx* de arriba y aquí solo
+         cambian radios y remates. Regalia: marco de manuscrito y pestaña de índice; Island: papel de radios suaves y
+         pestaña pastel; Dunwall: papel ennegrecido con tinta cobre de perfil; Lumière: marco fino de oro e hilo
+         dorado; Chromatic: contenedores negros con borde vivo y gota. No cambian áreas de clic. -->
+    <Style Selector=":is(Window).regalia-manuscript Viewbox.regaliaLayer, :is(Window).island-ledger Viewbox.islandLayer, :is(Window).dunwall-ledger Viewbox.dunwallLayer, :is(Window).lumiere-nocturne Viewbox.lumiereLayer, :is(Window).chromatic-splash Viewbox.chromaLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).regalia-manuscript TextBlock.h2, :is(Window).island-ledger TextBlock.h2, :is(Window).lumiere-nocturne TextBlock.h2, :is(Window).chromatic-splash TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).dunwall-ledger TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxWarmBrush}" />
+    </Style>
+    <Style Selector=":is(Window).regalia-manuscript Button.small:not(.primary), :is(Window).regalia-manuscript Button.seg, :is(Window).regalia-manuscript Button.primary, :is(Window).lumiere-nocturne Button.small:not(.primary), :is(Window).lumiere-nocturne Button.seg, :is(Window).lumiere-nocturne Button.primary">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).regalia-manuscript ToolTip, :is(Window).lumiere-nocturne ToolTip">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).regalia-manuscript Border.card, :is(Window).lumiere-nocturne Border.card">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).regalia-manuscript Border.nav Button.navItem Border.navPill, :is(Window).lumiere-nocturne Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).regalia-manuscript Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0,3,3,0" />
+    </Style>
+    <Style Selector=":is(Window).lumiere-nocturne Border.nav Button.navItem.active Border.navIndicator, :is(Window).dunwall-ledger Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).island-ledger Button.small:not(.primary), :is(Window).island-ledger Button.seg, :is(Window).island-ledger Button.primary, :is(Window).chromatic-splash Button.small:not(.primary), :is(Window).chromatic-splash Button.seg, :is(Window).chromatic-splash Button.primary">
+      <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <Style Selector=":is(Window).island-ledger ToolTip, :is(Window).chromatic-splash ToolTip">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector=":is(Window).island-ledger Border.card">
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).island-ledger Border.nav Button.navItem Border.navPill, :is(Window).chromatic-splash Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector=":is(Window).island-ledger Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).dunwall-ledger Button.small:not(.primary), :is(Window).dunwall-ledger Button.seg, :is(Window).dunwall-ledger Button.primary">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).dunwall-ledger ToolTip">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).dunwall-ledger Border.card">
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).dunwall-ledger Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).chromatic-splash Border.card">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).chromatic-splash Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="5,5,5,0" />
+    </Style>
+    <Style Selector=":is(Window).regalia-manuscript.thematic-expressive Border.card, :is(Window).lumiere-nocturne.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <!-- ══ Arcade Felt, Crew Console, Neon Dossier, Golden Paradox, Twilight Cicada y Frontier Journal ══════
+         Gramática de css/temas.css (inspiración Balatro, Among Us, Master Detective Archives: RAIN CODE, Umineko,
+         Higurashi y Red Dead Redemption 2; arte original). Comparten el armazón VineTx* y aquí solo cambian radios y
+         remates. Arcade Felt: marco doble de naipe y sombra dura; Crew Console: paneles redondos con ribete; Neon
+         Dossier: ficha de expediente recta con filete violeta; Golden Paradox: página con filete dorado; Twilight
+         Cicada: papel de libreta aireado; Frontier Journal: hoja de cuaderno con canto de cuero. No cambian áreas de clic. -->
+    <Style Selector=":is(Window).arcade-felt Viewbox.feltLayer, :is(Window).crew-console Viewbox.crewLayer, :is(Window).neon-dossier Viewbox.dossierLayer, :is(Window).golden-paradox Viewbox.paradoxLayer, :is(Window).twilight-cicada Viewbox.cicadaLayer, :is(Window).frontier-journal Viewbox.journalLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).arcade-felt TextBlock.h2, :is(Window).crew-console TextBlock.h2, :is(Window).neon-dossier TextBlock.h2, :is(Window).golden-paradox TextBlock.h2, :is(Window).twilight-cicada TextBlock.h2, :is(Window).frontier-journal TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).neon-dossier Button.small:not(.primary), :is(Window).neon-dossier Button.seg, :is(Window).neon-dossier Button.primary, :is(Window).golden-paradox Button.small:not(.primary), :is(Window).golden-paradox Button.seg, :is(Window).golden-paradox Button.primary, :is(Window).frontier-journal Button.small:not(.primary), :is(Window).frontier-journal Button.seg, :is(Window).frontier-journal Button.primary">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).arcade-felt Button.small:not(.primary), :is(Window).arcade-felt Button.seg, :is(Window).arcade-felt Button.primary, :is(Window).twilight-cicada Button.small:not(.primary), :is(Window).twilight-cicada Button.seg, :is(Window).twilight-cicada Button.primary">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).crew-console Button.small:not(.primary), :is(Window).crew-console Button.seg, :is(Window).crew-console Button.primary">
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector=":is(Window).neon-dossier ToolTip, :is(Window).golden-paradox ToolTip, :is(Window).frontier-journal ToolTip">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).arcade-felt ToolTip">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).twilight-cicada ToolTip">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector=":is(Window).crew-console ToolTip">
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector=":is(Window).golden-paradox Border.card">
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).neon-dossier Border.card, :is(Window).frontier-journal Border.card">
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).arcade-felt Border.card, :is(Window).twilight-cicada Border.card">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).crew-console Border.card">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).neon-dossier Border.nav Button.navItem Border.navPill, :is(Window).golden-paradox Border.nav Button.navItem Border.navPill, :is(Window).frontier-journal Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).arcade-felt Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).twilight-cicada Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector=":is(Window).crew-console Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector=":is(Window).neon-dossier Border.nav Button.navItem.active Border.navIndicator, :is(Window).golden-paradox Border.nav Button.navItem.active Border.navIndicator, :is(Window).frontier-journal Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).arcade-felt Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="1" />
+    </Style>
+    <Style Selector=":is(Window).crew-console Border.nav Button.navItem.active Border.navIndicator, :is(Window).twilight-cicada Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).arcade-felt.thematic-expressive Border.card, :is(Window).golden-paradox.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <!-- ══ Aether Edge, Lunar Handshake, New Eridu Tape y Astral Passage ══════
+         Gramática de css/temas.css (inspiración Stellar Blade, PRAGMATA, Zenless Zone Zero y Honkai: Star Rail; arte
+         original). Comparten el armazón VineTx* y aquí solo cambian radios y remates. Aether Edge: metal satinado de
+         aristas rectas; Lunar Handshake: cerámica técnica con borde gris; New Eridu Tape: contorno duro y sombra corta
+         de serigrafía; Astral Passage: tarjeta de ruta con filete de latón. No cambian áreas de clic. -->
+    <Style Selector=":is(Window).aether-edge Viewbox.aedgeLayer, :is(Window).lunar-handshake Viewbox.lunarLayer, :is(Window).new-eridu-tape Viewbox.tapeLayer, :is(Window).astral-passage Viewbox.passageLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).aether-edge TextBlock.h2, :is(Window).lunar-handshake TextBlock.h2, :is(Window).new-eridu-tape TextBlock.h2, :is(Window).astral-passage TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).aether-edge Button.small:not(.primary), :is(Window).aether-edge Button.seg, :is(Window).aether-edge Button.primary">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).new-eridu-tape Button.small:not(.primary), :is(Window).new-eridu-tape Button.seg, :is(Window).new-eridu-tape Button.primary">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector=":is(Window).lunar-handshake Button.small:not(.primary), :is(Window).lunar-handshake Button.seg, :is(Window).lunar-handshake Button.primary">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).astral-passage Button.small:not(.primary), :is(Window).astral-passage Button.seg, :is(Window).astral-passage Button.primary">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).aether-edge ToolTip, :is(Window).new-eridu-tape ToolTip">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).lunar-handshake ToolTip">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).astral-passage ToolTip">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).aether-edge Border.card, :is(Window).new-eridu-tape Border.card">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).lunar-handshake Border.card">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).astral-passage Border.card">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VineTxCardShadow}" />
+    </Style>
+    <Style Selector=":is(Window).aether-edge Border.nav Button.navItem Border.navPill, :is(Window).new-eridu-tape Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector=":is(Window).lunar-handshake Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).astral-passage Border.nav Button.navItem Border.navPill">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector=":is(Window).aether-edge Border.nav Button.navItem.active Border.navIndicator, :is(Window).lunar-handshake Border.nav Button.navItem.active Border.navIndicator, :is(Window).new-eridu-tape Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).astral-passage Border.nav Button.navItem.active Border.navIndicator">
+      <Setter Property="CornerRadius" Value="0,3,3,0" />
+    </Style>
+    <Style Selector=":is(Window).aether-edge.thematic-expressive Border.card, :is(Window).astral-passage.thematic-expressive Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <!-- Armazón común de los once temas (paridad con la gramática tx-* de css/temas.css): campos
+         hundidos con filete, foco en el segundo acento, selección en el acento y progreso en degradado. -->
+    <Style Selector=":is(Window).frontier TextBox, :is(Window).wayfarer TextBox, :is(Window).verdict TextBox, :is(Window).neon-circuit TextBox, :is(Window).voxel-grove TextBox, :is(Window).harvest TextBox, :is(Window).deep-sky TextBox, :is(Window).frontier ComboBox, :is(Window).wayfarer ComboBox, :is(Window).verdict ComboBox, :is(Window).neon-circuit ComboBox, :is(Window).voxel-grove ComboBox, :is(Window).harvest ComboBox, :is(Window).deep-sky ComboBox, :is(Window).frontier NumericUpDown, :is(Window).wayfarer NumericUpDown, :is(Window).verdict NumericUpDown, :is(Window).neon-circuit NumericUpDown, :is(Window).voxel-grove NumericUpDown, :is(Window).harvest NumericUpDown, :is(Window).deep-sky NumericUpDown, :is(Window).frontier DatePicker, :is(Window).wayfarer DatePicker, :is(Window).verdict DatePicker, :is(Window).neon-circuit DatePicker, :is(Window).voxel-grove DatePicker, :is(Window).harvest DatePicker, :is(Window).deep-sky DatePicker, :is(Window).checkpoint TextBox, :is(Window).aetherline TextBox, :is(Window).inkwind TextBox, :is(Window).pelagic TextBox, :is(Window).checkpoint ComboBox, :is(Window).aetherline ComboBox, :is(Window).inkwind ComboBox, :is(Window).pelagic ComboBox, :is(Window).checkpoint NumericUpDown, :is(Window).aetherline NumericUpDown, :is(Window).inkwind NumericUpDown, :is(Window).pelagic NumericUpDown, :is(Window).checkpoint DatePicker, :is(Window).aetherline DatePicker, :is(Window).inkwind DatePicker, :is(Window).pelagic DatePicker, :is(Window).hearthlight TextBox, :is(Window).lantern-hollow TextBox, :is(Window).hearthlight ComboBox, :is(Window).lantern-hollow ComboBox, :is(Window).hearthlight NumericUpDown, :is(Window).lantern-hollow NumericUpDown, :is(Window).hearthlight DatePicker, :is(Window).lantern-hollow DatePicker, :is(Window).monochrome-relay TextBox, :is(Window).visor-protocol TextBox, :is(Window).threshold TextBox, :is(Window).strandline TextBox, :is(Window).moonwell TextBox, :is(Window).monochrome-relay ComboBox, :is(Window).visor-protocol ComboBox, :is(Window).threshold ComboBox, :is(Window).strandline ComboBox, :is(Window).moonwell ComboBox, :is(Window).monochrome-relay NumericUpDown, :is(Window).visor-protocol NumericUpDown, :is(Window).threshold NumericUpDown, :is(Window).strandline NumericUpDown, :is(Window).moonwell NumericUpDown, :is(Window).monochrome-relay DatePicker, :is(Window).visor-protocol DatePicker, :is(Window).threshold DatePicker, :is(Window).strandline DatePicker, :is(Window).moonwell DatePicker, :is(Window).scarlet-silk TextBox, :is(Window).test-chamber TextBox, :is(Window).bathysphere TextBox, :is(Window).wasteland-terminal TextBox, :is(Window).atlas-drift TextBox, :is(Window).scarlet-silk ComboBox, :is(Window).test-chamber ComboBox, :is(Window).bathysphere ComboBox, :is(Window).wasteland-terminal ComboBox, :is(Window).atlas-drift ComboBox, :is(Window).scarlet-silk NumericUpDown, :is(Window).test-chamber NumericUpDown, :is(Window).bathysphere NumericUpDown, :is(Window).wasteland-terminal NumericUpDown, :is(Window).atlas-drift NumericUpDown, :is(Window).scarlet-silk DatePicker, :is(Window).test-chamber DatePicker, :is(Window).bathysphere DatePicker, :is(Window).wasteland-terminal DatePicker, :is(Window).atlas-drift DatePicker, :is(Window).regalia-manuscript TextBox, :is(Window).island-ledger TextBox, :is(Window).dunwall-ledger TextBox, :is(Window).lumiere-nocturne TextBox, :is(Window).chromatic-splash TextBox, :is(Window).arcade-felt TextBox, :is(Window).crew-console TextBox, :is(Window).neon-dossier TextBox, :is(Window).golden-paradox TextBox, :is(Window).twilight-cicada TextBox, :is(Window).frontier-journal TextBox, :is(Window).aether-edge TextBox, :is(Window).lunar-handshake TextBox, :is(Window).new-eridu-tape TextBox, :is(Window).astral-passage TextBox, :is(Window).regalia-manuscript ComboBox, :is(Window).island-ledger ComboBox, :is(Window).dunwall-ledger ComboBox, :is(Window).lumiere-nocturne ComboBox, :is(Window).chromatic-splash ComboBox, :is(Window).arcade-felt ComboBox, :is(Window).crew-console ComboBox, :is(Window).neon-dossier ComboBox, :is(Window).golden-paradox ComboBox, :is(Window).twilight-cicada ComboBox, :is(Window).frontier-journal ComboBox, :is(Window).aether-edge ComboBox, :is(Window).lunar-handshake ComboBox, :is(Window).new-eridu-tape ComboBox, :is(Window).astral-passage ComboBox, :is(Window).regalia-manuscript NumericUpDown, :is(Window).island-ledger NumericUpDown, :is(Window).dunwall-ledger NumericUpDown, :is(Window).lumiere-nocturne NumericUpDown, :is(Window).chromatic-splash NumericUpDown, :is(Window).arcade-felt NumericUpDown, :is(Window).crew-console NumericUpDown, :is(Window).neon-dossier NumericUpDown, :is(Window).golden-paradox NumericUpDown, :is(Window).twilight-cicada NumericUpDown, :is(Window).frontier-journal NumericUpDown, :is(Window).aether-edge NumericUpDown, :is(Window).lunar-handshake NumericUpDown, :is(Window).new-eridu-tape NumericUpDown, :is(Window).astral-passage NumericUpDown, :is(Window).regalia-manuscript DatePicker, :is(Window).island-ledger DatePicker, :is(Window).dunwall-ledger DatePicker, :is(Window).lumiere-nocturne DatePicker, :is(Window).chromatic-splash DatePicker, :is(Window).arcade-felt DatePicker, :is(Window).crew-console DatePicker, :is(Window).neon-dossier DatePicker, :is(Window).golden-paradox DatePicker, :is(Window).twilight-cicada DatePicker, :is(Window).frontier-journal DatePicker, :is(Window).aether-edge DatePicker, :is(Window).lunar-handshake DatePicker, :is(Window).new-eridu-tape DatePicker, :is(Window).astral-passage DatePicker">
+      <Setter Property="Background" Value="{DynamicResource VineTxWellBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxLineBrush}" />
+    </Style>
+    <Style Selector=":is(Window).frontier TextBox:focus-within, :is(Window).wayfarer TextBox:focus-within, :is(Window).verdict TextBox:focus-within, :is(Window).neon-circuit TextBox:focus-within, :is(Window).voxel-grove TextBox:focus-within, :is(Window).harvest TextBox:focus-within, :is(Window).deep-sky TextBox:focus-within, :is(Window).frontier ComboBox:focus-within, :is(Window).wayfarer ComboBox:focus-within, :is(Window).verdict ComboBox:focus-within, :is(Window).neon-circuit ComboBox:focus-within, :is(Window).voxel-grove ComboBox:focus-within, :is(Window).harvest ComboBox:focus-within, :is(Window).deep-sky ComboBox:focus-within, :is(Window).frontier NumericUpDown:focus-within, :is(Window).wayfarer NumericUpDown:focus-within, :is(Window).verdict NumericUpDown:focus-within, :is(Window).neon-circuit NumericUpDown:focus-within, :is(Window).voxel-grove NumericUpDown:focus-within, :is(Window).harvest NumericUpDown:focus-within, :is(Window).deep-sky NumericUpDown:focus-within, :is(Window).checkpoint TextBox:focus-within, :is(Window).aetherline TextBox:focus-within, :is(Window).inkwind TextBox:focus-within, :is(Window).pelagic TextBox:focus-within, :is(Window).checkpoint ComboBox:focus-within, :is(Window).aetherline ComboBox:focus-within, :is(Window).inkwind ComboBox:focus-within, :is(Window).pelagic ComboBox:focus-within, :is(Window).checkpoint NumericUpDown:focus-within, :is(Window).aetherline NumericUpDown:focus-within, :is(Window).inkwind NumericUpDown:focus-within, :is(Window).pelagic NumericUpDown:focus-within, :is(Window).hearthlight TextBox:focus-within, :is(Window).lantern-hollow TextBox:focus-within, :is(Window).hearthlight ComboBox:focus-within, :is(Window).lantern-hollow ComboBox:focus-within, :is(Window).hearthlight NumericUpDown:focus-within, :is(Window).lantern-hollow NumericUpDown:focus-within, :is(Window).monochrome-relay TextBox:focus-within, :is(Window).visor-protocol TextBox:focus-within, :is(Window).threshold TextBox:focus-within, :is(Window).strandline TextBox:focus-within, :is(Window).moonwell TextBox:focus-within, :is(Window).monochrome-relay ComboBox:focus-within, :is(Window).visor-protocol ComboBox:focus-within, :is(Window).threshold ComboBox:focus-within, :is(Window).strandline ComboBox:focus-within, :is(Window).moonwell ComboBox:focus-within, :is(Window).monochrome-relay NumericUpDown:focus-within, :is(Window).visor-protocol NumericUpDown:focus-within, :is(Window).threshold NumericUpDown:focus-within, :is(Window).strandline NumericUpDown:focus-within, :is(Window).moonwell NumericUpDown:focus-within, :is(Window).scarlet-silk TextBox:focus-within, :is(Window).test-chamber TextBox:focus-within, :is(Window).bathysphere TextBox:focus-within, :is(Window).wasteland-terminal TextBox:focus-within, :is(Window).atlas-drift TextBox:focus-within, :is(Window).scarlet-silk ComboBox:focus-within, :is(Window).test-chamber ComboBox:focus-within, :is(Window).bathysphere ComboBox:focus-within, :is(Window).wasteland-terminal ComboBox:focus-within, :is(Window).atlas-drift ComboBox:focus-within, :is(Window).scarlet-silk NumericUpDown:focus-within, :is(Window).test-chamber NumericUpDown:focus-within, :is(Window).bathysphere NumericUpDown:focus-within, :is(Window).wasteland-terminal NumericUpDown:focus-within, :is(Window).atlas-drift NumericUpDown:focus-within, :is(Window).regalia-manuscript TextBox:focus-within, :is(Window).island-ledger TextBox:focus-within, :is(Window).dunwall-ledger TextBox:focus-within, :is(Window).lumiere-nocturne TextBox:focus-within, :is(Window).chromatic-splash TextBox:focus-within, :is(Window).arcade-felt TextBox:focus-within, :is(Window).crew-console TextBox:focus-within, :is(Window).neon-dossier TextBox:focus-within, :is(Window).golden-paradox TextBox:focus-within, :is(Window).twilight-cicada TextBox:focus-within, :is(Window).frontier-journal TextBox:focus-within, :is(Window).aether-edge TextBox:focus-within, :is(Window).lunar-handshake TextBox:focus-within, :is(Window).new-eridu-tape TextBox:focus-within, :is(Window).astral-passage TextBox:focus-within, :is(Window).regalia-manuscript ComboBox:focus-within, :is(Window).island-ledger ComboBox:focus-within, :is(Window).dunwall-ledger ComboBox:focus-within, :is(Window).lumiere-nocturne ComboBox:focus-within, :is(Window).chromatic-splash ComboBox:focus-within, :is(Window).arcade-felt ComboBox:focus-within, :is(Window).crew-console ComboBox:focus-within, :is(Window).neon-dossier ComboBox:focus-within, :is(Window).golden-paradox ComboBox:focus-within, :is(Window).twilight-cicada ComboBox:focus-within, :is(Window).frontier-journal ComboBox:focus-within, :is(Window).aether-edge ComboBox:focus-within, :is(Window).lunar-handshake ComboBox:focus-within, :is(Window).new-eridu-tape ComboBox:focus-within, :is(Window).astral-passage ComboBox:focus-within, :is(Window).regalia-manuscript NumericUpDown:focus-within, :is(Window).island-ledger NumericUpDown:focus-within, :is(Window).dunwall-ledger NumericUpDown:focus-within, :is(Window).lumiere-nocturne NumericUpDown:focus-within, :is(Window).chromatic-splash NumericUpDown:focus-within, :is(Window).arcade-felt NumericUpDown:focus-within, :is(Window).crew-console NumericUpDown:focus-within, :is(Window).neon-dossier NumericUpDown:focus-within, :is(Window).golden-paradox NumericUpDown:focus-within, :is(Window).twilight-cicada NumericUpDown:focus-within, :is(Window).frontier-journal NumericUpDown:focus-within, :is(Window).aether-edge NumericUpDown:focus-within, :is(Window).lunar-handshake NumericUpDown:focus-within, :is(Window).new-eridu-tape NumericUpDown:focus-within, :is(Window).astral-passage NumericUpDown:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTxSparkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).frontier TextBox, :is(Window).wayfarer TextBox, :is(Window).verdict TextBox, :is(Window).neon-circuit TextBox, :is(Window).voxel-grove TextBox, :is(Window).harvest TextBox, :is(Window).deep-sky TextBox, :is(Window).checkpoint TextBox, :is(Window).aetherline TextBox, :is(Window).inkwind TextBox, :is(Window).pelagic TextBox, :is(Window).hearthlight TextBox, :is(Window).lantern-hollow TextBox, :is(Window).monochrome-relay TextBox, :is(Window).visor-protocol TextBox, :is(Window).threshold TextBox, :is(Window).strandline TextBox, :is(Window).moonwell TextBox, :is(Window).scarlet-silk TextBox, :is(Window).test-chamber TextBox, :is(Window).bathysphere TextBox, :is(Window).wasteland-terminal TextBox, :is(Window).atlas-drift TextBox, :is(Window).regalia-manuscript TextBox, :is(Window).island-ledger TextBox, :is(Window).dunwall-ledger TextBox, :is(Window).lumiere-nocturne TextBox, :is(Window).chromatic-splash TextBox, :is(Window).arcade-felt TextBox, :is(Window).crew-console TextBox, :is(Window).neon-dossier TextBox, :is(Window).golden-paradox TextBox, :is(Window).twilight-cicada TextBox, :is(Window).frontier-journal TextBox, :is(Window).aether-edge TextBox, :is(Window).lunar-handshake TextBox, :is(Window).new-eridu-tape TextBox, :is(Window).astral-passage TextBox">
+      <Setter Property="SelectionBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource VineOnPrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).frontier ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).wayfarer ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).verdict ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).neon-circuit ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).voxel-grove ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).harvest ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).deep-sky ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).checkpoint ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).aetherline ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).inkwind ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).pelagic ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).hearthlight ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).lantern-hollow ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).monochrome-relay ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).visor-protocol ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).threshold ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).strandline ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).moonwell ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).scarlet-silk ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).test-chamber ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).bathysphere ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).wasteland-terminal ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).atlas-drift ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).regalia-manuscript ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).island-ledger ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).dunwall-ledger ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).lumiere-nocturne ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).chromatic-splash ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).arcade-felt ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).crew-console ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).neon-dossier ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).golden-paradox ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).twilight-cicada ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).frontier-journal ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).aether-edge ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).lunar-handshake ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).new-eridu-tape ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi), :is(Window).astral-passage ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi)">
+      <Setter Property="Foreground" Value="{DynamicResource VineTxProgressBrush}" />
+    </Style>
+
+    <!-- Copia literal de VineOrb.Desktop/App.axaml, líneas 2187–2404 (bloque Phantom, fuera del rango 893–2123). -->
+
+    <!-- ══ Phantom — Expresivo ══════════════════════════════════════════
+         ThemeService pone la clase phantom-expressive en las ventanas cuando
+         Phantom es el tema efectivo con intensidad Expresiva (nunca con alto
+         contraste). Todo usa recursos VinePhantom* y no cambia el área de clic
+         de ningún control: placas en paralelogramo (degradados), sombras duras,
+         esquinas vivas, titulares en cursiva y la capa de rayos de MainWindow. -->
+    <!-- Capa de fondo: banda carmesí en Sutil; rayos, filo y semitono en Expresivo. -->
+    <Style Selector=":is(Window).phantom Viewbox.phantomLayer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.phantomDots">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Window).high-contrast Viewbox.phantomLayer, :is(Window).high-contrast Border.phantomDots">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- Tarjetas: esquinas vivas, filo carmesí a la izquierda y sombra dura; las de producto se levantan. -->
+    <Style Selector=":is(Window).phantom-expressive Border.card">
+      <Setter Property="BoxShadow" Value="{DynamicResource VinePhantomShadow}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.productCard:pointerover">
+      <Setter Property="BoxShadow" Value="{DynamicResource VinePhantomShadowLift}" />
+    </Style>
+
+    <!-- Titulares: placa de papel girada (h1) y etiqueta carmesí en paralelogramo (h2). -->
+    <Style Selector=":is(Window).phantom-expressive TextBlock.h1">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomPaperBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomInkBrush}" />
+      <Setter Property="Padding" Value="12,2,18,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="RenderTransform" Value="rotate(-2deg)" />
+      <Setter Property="Effect" Value="{DynamicResource VinePhantomDropAccentHover}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive TextBlock.h2">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomPlateBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomInkBrush}" />
+      <Setter Property="Padding" Value="10,1,16,1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="FontStyle" Value="Italic" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Path.cardIcon">
+      <Setter Property="Stroke" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive TextBlock.statLabel, :is(Window).phantom-expressive TextBlock.sectionTitle, :is(Window).phantom-expressive TextBlock.eyebrow">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontFamily" Value="{DynamicResource VineHeadingFontFamily}" />
+      <Setter Property="FontStretch" Value="{DynamicResource VineHeadingFontStretch}" />
+      <Setter Property="LetterSpacing" Value="{DynamicResource VineHeadingLetterSpacing}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive TextBlock.statValue, :is(Window).phantom-expressive TextBlock.heroNumber">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="FontFamily" Value="{DynamicResource VineHeadingFontFamily}" />
+      <Setter Property="FontStretch" Value="{DynamicResource VineHeadingFontStretch}" />
+    </Style>
+
+    <!-- Botones: placa en paralelogramo (degradado con extremos transparentes, el área
+         de clic sigue siendo el rectángulo). Tinta en reposo, carmesí al pasar y papel
+         si es principal; la sombra dura sigue la silueta (drop-shadow). -->
+    <Style Selector=":is(Window).phantom-expressive Button.small, :is(Window).phantom-expressive Button.seg, :is(Window).phantom-expressive Button.primary, :is(Window).phantom-expressive Button.danger, :is(Window).phantom-expressive Button.dangerOutline">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomInkPlateBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomPaperBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontFamily" Value="{DynamicResource VineHeadingFontFamily}" />
+      <Setter Property="FontStretch" Value="{DynamicResource VineHeadingFontStretch}" />
+      <Setter Property="Effect" Value="{DynamicResource VinePhantomDropAccent}" />
+      <Setter Property="RenderTransform" Value="translate(0px, 0px)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Button.small:pointerover, :is(Window).phantom-expressive Button.small:focus-visible, :is(Window).phantom-expressive Button.seg:pointerover, :is(Window).phantom-expressive Button.seg:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomPlateBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomInkBrush}" />
+      <Setter Property="RenderTransform" Value="translate(-2px, -2px)" />
+      <Setter Property="Effect" Value="{DynamicResource VinePhantomDropPaperHover}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Button.primary, :is(Window).phantom-expressive Button.seg.selected">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomPlateBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomInkBrush}" />
+      <Setter Property="Effect" Value="{DynamicResource VinePhantomDropPaper}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Button.primary:pointerover, :is(Window).phantom-expressive Button.primary:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomPaperPlateBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomInkBrush}" />
+      <Setter Property="RenderTransform" Value="translate(-2px, -2px)" />
+      <Setter Property="Effect" Value="{DynamicResource VinePhantomDropAccentHover}" />
+    </Style>
+    <!-- Acciones destructivas: conservan su rojo semántico. -->
+    <Style Selector=":is(Window).phantom-expressive Button.danger, :is(Window).phantom-expressive Button.dangerOutline">
+      <Setter Property="Foreground" Value="#FF6369" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Button.danger:pointerover, :is(Window).phantom-expressive Button.dangerOutline:pointerover">
+      <Setter Property="RenderTransform" Value="translate(-2px, -2px)" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Button:disabled">
+      <Setter Property="Effect" Value="{x:Null}" />
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Button.pref:pointerover">
+      <Setter Property="RenderTransform" Value="rotate(-6deg) scale(1.06)" />
+    </Style>
+
+    <!-- Chips, pastillas e insignias: corte inclinado y cursiva. -->
+    <Style Selector=":is(Window).phantom-expressive Border.chip, :is(Window).phantom-expressive Border.pill, :is(Window).phantom-expressive Border.badge, :is(Window).phantom-expressive Border.trendBadge, :is(Window).phantom-expressive Border.queueBadge, :is(Window).phantom-expressive Border.availBadge, :is(Window).phantom-expressive Border.fontBadge">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="RenderTransform" Value="skewX(-10deg)" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.chip TextBlock, :is(Window).phantom-expressive Border.pill TextBlock, :is(Window).phantom-expressive Border.badge TextBlock, :is(Window).phantom-expressive Border.trendBadge TextBlock, :is(Window).phantom-expressive Border.queueBadge TextBlock, :is(Window).phantom-expressive Border.availBadge TextBlock, :is(Window).phantom-expressive Border.fontBadge TextBlock">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.fontBadge.active">
+      <Setter Property="Background" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+
+    <!-- Campos: subrayado de papel sobre tinta; al enfocar, filo carmesí. Selección carmesí con texto tinta. -->
+    <Style Selector=":is(Window).phantom-expressive TextBox, :is(Window).phantom-expressive ComboBox, :is(Window).phantom-expressive NumericUpDown, :is(Window).phantom-expressive DatePicker">
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePhantomPaperBrush}" />
+      <Setter Property="Background" Value="{DynamicResource VinePhantomFieldBrush}" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive TextBox:focus-within, :is(Window).phantom-expressive ComboBox:focus-within, :is(Window).phantom-expressive NumericUpDown:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive TextBox">
+      <Setter Property="SelectionBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource VinePhantomInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive CheckBox, :is(Window).phantom-expressive ToggleSwitch, :is(Window).phantom-expressive RadioButton">
+      <Setter Property="FontStyle" Value="Italic" />
+    </Style>
+
+    <!-- Barras de progreso: franjas diagonales (las de mezcla de colas conservan su color). -->
+    <Style Selector=":is(Window).phantom-expressive ProgressBar:not(.mixRfy):not(.mixAfa):not(.mixAi)">
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomStripesBrush}" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+
+    <!-- Superficies flotantes: papel, borde de tinta. -->
+    <Style Selector=":is(Window).phantom-expressive ToolTip">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomPaperBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomInkBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePhantomInkBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="FontStyle" Value="Italic" />
+    </Style>
+
+    <!-- Barra superior y navegación: filo carmesí, raíl rayado, cuña de papel en la activa. -->
+    <Style Selector=":is(Window).phantom-expressive Border.topbar">
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.statusbar">
+      <Setter Property="BorderThickness" Value="0,3,0,0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomNavBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,4,0" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav.pos-right">
+      <Setter Property="BorderThickness" Value="4,0,0,0" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav.pos-top">
+      <Setter Property="BorderThickness" Value="0,0,0,4" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav.pos-bottom">
+      <Setter Property="BorderThickness" Value="0,4,0,0" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav.style-dock">
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BoxShadow" Value="{DynamicResource VinePhantomShadow}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav Border.navPill">
+      <Setter Property="RenderTransform" Value="translate(0px, 0px)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav Button.navItem:pointerover Border.navPill">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomPlateBrush}" />
+      <Setter Property="RenderTransform" Value="translate(3px, 0px)" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav Button.navItem.active Border.navPill">
+      <Setter Property="Background" Value="{DynamicResource VinePhantomPaperPlateBrush}" />
+      <Setter Property="Effect" Value="{DynamicResource VinePhantomDropAccent}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav Button.navItem:pointerover Path.navIcon, :is(Window).phantom-expressive Border.nav Button.navItem.active Path.navIcon">
+      <Setter Property="Stroke" Value="{DynamicResource VinePhantomInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav Button.navItem:pointerover TextBlock.navLabel, :is(Window).phantom-expressive Border.nav Button.navItem.active TextBlock.navLabel">
+      <Setter Property="Foreground" Value="{DynamicResource VinePhantomInkBrush}" />
+    </Style>
+    <Style Selector=":is(Window).phantom-expressive Border.nav TextBlock.navLabel">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontFamily" Value="{DynamicResource VineHeadingFontFamily}" />
+      <Setter Property="FontStretch" Value="{DynamicResource VineHeadingFontStretch}" />
+    </Style>
+
+    <!-- Reducir movimiento: placas y chips quietos (sin desplazamientos al pasar). -->
+    <Style Selector=":is(Window).phantom-expressive.reduce-motion Button:pointerover, :is(Window).phantom-expressive.reduce-motion Border.navPill">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+</Styles>

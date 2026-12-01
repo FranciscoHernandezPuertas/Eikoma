@@ -1,7 +1,11 @@
+using AbAv1Gui.Desktop.Controls;
 using AbAv1Gui.Desktop.Services;
+using AbAv1Gui.Desktop.Themes;
 using AbAv1Gui.Desktop.ViewModels;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using SukiUI.Controls;
 
 namespace AbAv1Gui.Desktop.Views;
@@ -13,6 +17,43 @@ public partial class MainWindow : SukiWindow
     public MainWindow() => InitializeComponent();
 
     private ShellViewModel? Vm => DataContext as ShellViewModel;
+    private ShellViewModel? _subscribed;
+
+    // Los seis primeros temáticos no tienen gramática --tx: chispa y cálido salen de la variante del acento.
+    private static readonly HashSet<string> NoTxThemes =
+        [VineThemes.PhantomKey, VineThemes.BlueHourKey, VineThemes.SignalMistKey, VineThemes.AstralAtlasKey, VineThemes.WildsKey, VineThemes.SkywardKey];
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_subscribed is not null) _subscribed.PageChanged -= PlayScene;
+        _subscribed = Vm;
+        if (_subscribed is not null) _subscribed.PageChanged += PlayScene;
+    }
+
+    /// <summary>
+    /// Escena de transición del tema (port de MainWindow.PlayScene de Vine Orb). ThemeDecor solo publica la clave
+    /// en Expresivo y fuera de OLED; aquí se descarta además el alto contraste.
+    /// </summary>
+    private void PlayScene()
+    {
+        if (Classes.Contains("high-contrast") || !(this.TryFindResource("VineThematicSceneKey", out var k) && k is string key)
+            || ThematicScenes.For(key) is not { } scene || this.FindControl<ThematicSceneLayer>("ThematicScene") is not { } layer) return;
+        Color Res(string name, Color fallback) => this.TryFindResource(name, out var v) && v is ISolidColorBrush b ? b.Color : fallback;
+        var accent = Res("VinePrimaryBrush", Colors.Gray);
+        var variant = Res("VinePrimaryVariantBrush", accent);
+        var tx = !NoTxThemes.Contains(key);
+        var palette = new Dictionary<string, Color>
+        {
+            ["accent"] = accent,
+            ["spark"] = tx ? Res("VineTxSparkBrush", variant) : variant,
+            ["warm"] = tx ? Res("VineTxWarmBrush", variant) : variant,
+            ["text"] = Res("VineTextBrush", Colors.White),
+            ["bg"] = Res("VineBackgroundBrush", Colors.Black),
+            ["card"] = Res("VineCardBrush", Colors.Black),
+        };
+        layer.Play(scene, role => palette.TryGetValue(role, out var c) ? c : Color.TryParse(role, out var hex) ? hex : accent);
+    }
 
     private void OnDismissNotice(object? sender, RoutedEventArgs e)
     {
