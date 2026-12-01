@@ -8,12 +8,7 @@ public class ToolsPinTests
 {
     private static readonly string[] Rids = ["win-x64", "linux-x64", "osx-arm64", "osx-x64"];
 
-    private static string RepoFile(string relative)
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "AbAv1Gui.slnx"))) return Path.Combine(dir.FullName, relative);
-        throw new FileNotFoundException("No se encontró la raíz del repo");
-    }
+    private static string RepoFile(string relative) => Path.Combine(RepoPaths.Root, relative);
 
     private static void AssertPinned(JsonElement entry)
     {

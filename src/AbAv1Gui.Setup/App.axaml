@@ -1,0 +1,102 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AbAv1Gui.Setup.App"
+             RequestedThemeVariant="Dark">
+  <!-- Tokens del tema oscuro de AB-AV1 GUI (VineThemes "dark": fondo #121212,
+       tarjeta #1e1e1e, borde blanco 10 %) con el magenta del icono como acento.
+       Acento Fluent: en oscuro los botones primarios usan Light2 con texto
+       oscuro, como Windows 11 (contraste > 7:1). -->
+  <Application.Resources>
+    <Color x:Key="SystemAccentColor">#A8167F</Color>
+    <Color x:Key="SystemAccentColorDark1">#8E126B</Color>
+    <Color x:Key="SystemAccentColorDark2">#740E57</Color>
+    <Color x:Key="SystemAccentColorDark3">#5A0B44</Color>
+    <Color x:Key="SystemAccentColorLight1">#C9249F</Color>
+    <Color x:Key="SystemAccentColorLight2">#ED32C1</Color>
+    <Color x:Key="SystemAccentColorLight3">#F47BD8</Color>
+    <SolidColorBrush x:Key="VineBackgroundBrush" Color="#121212" />
+    <SolidColorBrush x:Key="VineCardBrush" Color="#1E1E1E" />
+    <SolidColorBrush x:Key="VineBorderBrush" Color="#19FFFFFF" />
+    <SolidColorBrush x:Key="VineTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="VineSecondaryTextBrush" Color="#B3FFFFFF" />
+    <SolidColorBrush x:Key="VineAccentBrush" Color="#ED32C1" />
+    <SolidColorBrush x:Key="VineInfoBrush" Color="#1FED32C1" />
+    <SolidColorBrush x:Key="VineWarningBrush" Color="#FCE100" />
+    <SolidColorBrush x:Key="VineCriticalBrush" Color="#FF99A4" />
+    <LinearGradientBrush x:Key="VineRailBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Offset="0" Color="#2A0F24" />
+      <GradientStop Offset="1" Color="#140810" />
+    </LinearGradientBrush>
+    <CornerRadius x:Key="VineRadiusMd">8</CornerRadius>
+    <CornerRadius x:Key="VineRadiusLg">12</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+    <StreamGeometry x:Key="IconCheck">M4.5 12.5l5 5L19.5 7</StreamGeometry>
+    <StreamGeometry x:Key="IconAlert">M12 7v6M12 16.5v.5</StreamGeometry>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="26" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.subtitle">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="{StaticResource VineSecondaryTextBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.body, SelectableTextBlock.body">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="LineHeight" Value="21" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource VineSecondaryTextBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource VineCardBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource VineBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource VineRadiusMd}" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="Border.info">
+      <Setter Property="Background" Value="{StaticResource VineInfoBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource VineAccentBrush}" />
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="CornerRadius" Value="{StaticResource VineRadiusMd}" />
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style Selector="Path.icon">
+      <Setter Property="StrokeThickness" Value="2.25" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stretch" Value="None" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="MinWidth" Value="104" />
+      <Setter Property="Padding" Value="16,7" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Página que entra: fundido + desplazamiento breve (discreto, sin blur). -->
+    <Style Selector="Panel#Pages">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ProgressBar">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Value" Duration="0:0:0.25" />
+        </Transitions>
+      </Setter>
+    </Style>
+  </Application.Styles>
+</Application>

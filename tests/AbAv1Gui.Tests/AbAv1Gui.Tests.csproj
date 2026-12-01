@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AbAv1Gui.Core\AbAv1Gui.Core.csproj" />
     <ProjectReference Include="..\..\src\AbAv1Gui.Desktop\AbAv1Gui.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\AbAv1Gui.Setup.Engine\AbAv1Gui.Setup.Engine.csproj" />
   </ItemGroup>
 </Project>
