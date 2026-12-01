@@ -49,7 +49,7 @@ public sealed record UpdateInfo(Version Latest, string Tag, string PageUrl, Upda
 /// <summary>Última release de GitHub: comprobación, elección del asset y descarga verificada por SHA-256.</summary>
 public sealed class UpdateChecker(HttpClient http)
 {
-    public const string LatestUrl = "https://api.github.com/repos/FranciscoHernandezPuertas/AB-AV1-GUI/releases/latest";
+    public const string LatestUrl = "https://api.github.com/repos/FranciscoHernandezPuertas/Eikoma/releases/latest";
 
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(60);
 

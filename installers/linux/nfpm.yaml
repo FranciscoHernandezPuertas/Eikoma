@@ -14,13 +14,13 @@ version: ${NFPM_VERSION}
 release: 1
 section: video
 priority: optional
-maintainer: AB-AV1 GUI <https://github.com/FranciscoHernandezPuertas/AB-AV1-GUI>
+maintainer: AB-AV1 GUI <https://github.com/FranciscoHernandezPuertas/Eikoma>
 description: |
   AB-AV1 GUI: convierte series y películas a AV1 con ab-av1, buscando la mejor
   calidad por archivo. Cola que se reanuda, reglas desatendidas y modo HEVC por
   GPU. Incluye ab-av1, ffmpeg y ffprobe.
 vendor: AB-AV1 GUI
-homepage: https://github.com/FranciscoHernandezPuertas/AB-AV1-GUI
+homepage: https://github.com/FranciscoHernandezPuertas/Eikoma
 
 contents:
   - src: ${NFPM_PAYLOAD}/

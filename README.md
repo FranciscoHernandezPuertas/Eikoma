@@ -29,7 +29,7 @@ estás fuera. Hecha con .NET 10, Avalonia 12 y SukiUI, con las paletas de Vine O
 
 ## Instalar
 
-Descarga el instalador de tu sistema en [Releases](https://github.com/FranciscoHernandezPuertas/AB-AV1-GUI/releases).
+Descarga el instalador de tu sistema en [Releases](https://github.com/FranciscoHernandezPuertas/Eikoma/releases).
 Todos traen ab-av1, ffmpeg y ffprobe; no hace falta instalar nada más.
 
 | Sistema | Archivo | Actualización |

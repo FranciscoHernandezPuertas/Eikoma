@@ -9,8 +9,8 @@ public static class Product
     public const string AppId = "{D72C45CB-E6E3-4FCB-96EE-F7F037640ADF}";
     public const string DisplayName = "AB-AV1 GUI";
     public const string Publisher = "AB-AV1 GUI";
-    public const string Url = "https://github.com/FranciscoHernandezPuertas/AB-AV1-GUI";
-    public const string ReleasesUrl = "https://github.com/FranciscoHernandezPuertas/AB-AV1-GUI/releases";
+    public const string Url = "https://github.com/FranciscoHernandezPuertas/Eikoma";
+    public const string ReleasesUrl = "https://github.com/FranciscoHernandezPuertas/Eikoma/releases";
     public const string ExeName = "AbAv1Gui.exe";
     public const string ProcessName = "AbAv1Gui";
     public const string ShortcutName = "AB-AV1 GUI.lnk";
