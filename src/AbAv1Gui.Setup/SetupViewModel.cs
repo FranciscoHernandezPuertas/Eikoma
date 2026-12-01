@@ -141,7 +141,7 @@ public sealed partial class SetupViewModel : ObservableObject
         if (IsUninstall)
         {
             if (_existing is null || _existing.IsLegacyInno)
-                ShowError(new SetupException(SetupExitCode.NotInstalled, "AB-AV1 GUI no está instalado con este instalador."));
+                ShowError(new SetupException(SetupExitCode.NotInstalled, "Eikoma no está instalado con este instalador."));
             else
                 Page = SetupPage.UninstallConfirm;
         }

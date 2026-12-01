@@ -51,7 +51,7 @@ public partial class App : Application
             // Otra instancia ya gestiona la cola: abrir una segunda pisaría queue.json y sus temporales.
             desktop.MainWindow = new SukiUI.Controls.SukiWindow
             {
-                Title = "AB-AV1 GUI", Width = 420, SizeToContent = Avalonia.Controls.SizeToContent.Height,
+                Title = "Eikoma", Width = 420, SizeToContent = Avalonia.Controls.SizeToContent.Height,
                 Content = new Avalonia.Controls.TextBlock
                 {
                     Text = Localizer.Instance["dialog.alreadyRunning"], Margin = new Thickness(24),

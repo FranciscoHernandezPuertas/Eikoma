@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>AbAv1Gui-Setup</AssemblyName>
+    <AssemblyName>Eikoma-Setup</AssemblyName>
     <RootNamespace>AbAv1Gui.Setup</RootNamespace>
-    <Description>AB-AV1 GUI · instalador y desinstalador de Windows (Avalonia).</Description>
+    <Description>Eikoma · instalador y desinstalador de Windows (Avalonia).</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\AbAv1Gui.Desktop\icon.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>

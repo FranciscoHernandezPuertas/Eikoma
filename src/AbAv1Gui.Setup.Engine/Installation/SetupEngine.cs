@@ -24,7 +24,7 @@ public sealed record Preflight(string Directory, ExistingInstall? Existing, long
 /// diario; si el proceso muere, la siguiente ejecución lo deshace al empezar.
 /// </para>
 /// Solo se tocan rutas del manifest o del <see cref="InstallRecord"/>: los datos del
-/// usuario (%APPDATA%\AB-AV1-GUI) y cualquier fichero ajeno quedan intactos.
+/// usuario (%APPDATA%\Eikoma) y cualquier fichero ajeno quedan intactos.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class SetupEngine(PackageReader? package, SetupEnvironment env, SetupLog log)
@@ -57,7 +57,7 @@ public sealed class SetupEngine(PackageReader? package, SetupEnvironment env, Se
         if (existing is not null &&
             !directory.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(existing.Directory)), StringComparison.OrdinalIgnoreCase))
             throw new SetupException(SetupExitCode.AlreadyInstalled,
-                $"AB-AV1 GUI {existing.Version} ya está instalado en {existing.Directory}. " +
+                $"Eikoma {existing.Version} ya está instalado en {existing.Directory}. " +
                 "Las actualizaciones se instalan en esa carpeta; desinstálalo antes para cambiar de ubicación.");
 
         if (File.Exists(directory))
@@ -70,7 +70,7 @@ public sealed class SetupEngine(PackageReader? package, SetupEnvironment env, Se
                        File.Exists(InstallRecord.PathIn(directory));
             if (!ours && Directory.EnumerateFileSystemEntries(directory).Any())
                 throw new SetupException(SetupExitCode.InvalidArguments,
-                    $"La carpeta {directory} no está vacía y no contiene AB-AV1 GUI. Elige una carpeta vacía.");
+                    $"La carpeta {directory} no está vacía y no contiene Eikoma. Elige una carpeta vacía.");
         }
 
         var required = manifest.TotalSize + Package.HostLength;
@@ -197,7 +197,7 @@ public sealed class SetupEngine(PackageReader? package, SetupEnvironment env, Se
     {
         var existing = DetectExisting();
         if (existing is null || existing.IsLegacyInno)
-            throw new SetupException(SetupExitCode.NotInstalled, "AB-AV1 GUI no está instalado con este instalador.");
+            throw new SetupException(SetupExitCode.NotInstalled, "Eikoma no está instalado con este instalador.");
         var directory = SafePath.NormalizeInstallDirectory(existing.Directory);
         if (requestedDirectory is not null &&
             !SafePath.NormalizeInstallDirectory(requestedDirectory).Equals(directory, StringComparison.OrdinalIgnoreCase))
@@ -244,7 +244,7 @@ public sealed class SetupEngine(PackageReader? package, SetupEnvironment env, Se
             }
             else
             {
-                log.Warn("Sin install.json válido: no se borra ningún fichero (no se puede saber cuáles son de AB-AV1 GUI).");
+                log.Warn("Sin install.json válido: no se borra ningún fichero (no se puede saber cuáles son de Eikoma).");
             }
         }
 
@@ -256,7 +256,7 @@ public sealed class SetupEngine(PackageReader? package, SetupEnvironment env, Se
         {
             foreach (var failure in failures) log.Error($"No se pudo eliminar {failure}");
             throw new SetupException(SetupExitCode.UninstallFailed,
-                $"No se pudieron eliminar {failures.Count} ficheros (¿en uso?). Cierra AB-AV1 GUI y repite la desinstalación.\n" +
+                $"No se pudieron eliminar {failures.Count} ficheros (¿en uso?). Cierra Eikoma y repite la desinstalación.\n" +
                 string.Join('\n', failures.Take(5)));
         }
         WindowsRegistry.DeleteKey(env.UninstallKeyPath);

@@ -50,7 +50,7 @@ public static class UpdateInstaller
         $"{WaitFor(pid)} mv -f {Q(file)} {Q(target)} && chmod +x {Q(target)}; exec {Q(target)}{Args(resume)}";
 
     /// <summary>
-    /// El .tar.gz trae una carpeta raíz (AB-AV1-GUI/): se descomprime sin ella al lado, se cambian las carpetas
+    /// El .tar.gz trae una carpeta raíz (Eikoma/): se descomprime sin ella al lado, se cambian las carpetas
     /// y, si el cambio falla, la anterior vuelve a su sitio. La copia vieja solo se borra si la nueva quedó puesta.
     /// </summary>
     public static string PortableScript(int pid, string archive, string dir, string exeName, bool resume)

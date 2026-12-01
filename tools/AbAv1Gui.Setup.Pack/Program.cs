@@ -3,7 +3,7 @@ using AbAv1Gui.Setup.Engine;
 using AbAv1Gui.Setup.Engine.Packaging;
 
 // Uso:
-//   pack   --host <AbAv1Gui-Setup.exe> --payload <carpeta publicada> --version <x.y.z> --rid <win-x64> --output <Setup.exe>
+//   pack   --host <Eikoma-Setup.exe> --payload <carpeta publicada> --version <x.y.z> --rid <win-x64> --output <Setup.exe>
 //   verify --input <Setup.exe> [--version <x.y.z>] [--rid <win-x64>]
 // "pack" verifica siempre el resultado y escribe <output>.sha256; nada se publica si falla.
 try

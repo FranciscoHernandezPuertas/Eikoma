@@ -122,7 +122,7 @@ public static class ThemeDecor
     public static IReadOnlyDictionary<string, bool> Apply(IResourceDictionary resources, VineTheme theme, DecorInputs input)
     {
         var (card, border, soft, primary, font) = (input.Card, input.Border, input.Soft, input.Primary, input.BaseFont);
-        // AB-AV1 GUI no tiene alto contraste, esquinas cuadradas ni modo OLED: entradas fijas.
+        // Eikoma no tiene alto contraste, esquinas cuadradas ni modo OLED: entradas fijas.
         bool highContrast = false, square = false, oled = false;
         var style = input.Style;
         var anyExpressive = style == "expressive";

@@ -183,7 +183,7 @@ public class SetupPackageTests
     }
 
     [Theory]
-    [InlineData("AbAv1Gui.exe", "AbAv1Gui.exe")]
+    [InlineData("Eikoma.exe", "Eikoma.exe")]
     [InlineData("Assets\\i18n\\ja.json", "Assets/i18n/ja.json")]
     [InlineData("runtimes/win-arm64/native/av_libglesv2.dll", "runtimes/win-arm64/native/av_libglesv2.dll")]
     [InlineData("Archivo con espacios ñ.txt", "Archivo con espacios ñ.txt")]

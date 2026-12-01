@@ -15,7 +15,7 @@ internal static class AppLauncher
         }
         catch (Exception ex)
         {
-            log.Warn($"No se pudo iniciar AB-AV1 GUI: {ex.Message}");
+            log.Warn($"No se pudo iniciar Eikoma: {ex.Message}");
         }
     }
 }

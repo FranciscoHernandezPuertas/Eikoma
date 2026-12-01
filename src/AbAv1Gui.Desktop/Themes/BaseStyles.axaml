@@ -1,5 +1,5 @@
 <!-- Estilos base de las clases que decoran los temas (valores de VineOrb.Desktop/App.axaml, con los tamaños
-     de letra y rellenos en literal: AB-AV1 GUI no tiene escala de interfaz). Los temáticos los sobrescriben
+     de letra y rellenos en literal: Eikoma no tiene escala de interfaz). Los temáticos los sobrescriben
      desde ThematicStyles.axaml. -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

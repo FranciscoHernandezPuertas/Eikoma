@@ -27,7 +27,7 @@ public sealed class SetupLog : IDisposable
     public string? Path { get; }
 
     public static string DefaultPath() =>
-        System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"AB-AV1-GUI-Setup-{DateTime.Now:yyyyMMdd-HHmmss}-{Environment.ProcessId}.log");
+        System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Eikoma-Setup-{DateTime.Now:yyyyMMdd-HHmmss}-{Environment.ProcessId}.log");
 
     public void Info(string message) => Write("INFO", message);
     public void Warn(string message) => Write("WARN", message);

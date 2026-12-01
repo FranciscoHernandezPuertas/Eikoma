@@ -36,22 +36,22 @@ public class UpdateCheckerTests
         var info = UpdateChecker.Parse(Release(), Current, "win-x64", InstallKind.WindowsSetup);
         Assert.True(info.Available);
         Assert.Equal(new Version(2, 1, 0), info.Latest);
-        Assert.Equal("AB-AV1-GUI-win-x64-v2.1.0-Setup.exe", info.Asset!.Name);
+        Assert.Equal("Eikoma-win-x64-v2.1.0-Setup.exe", info.Asset!.Name);
         Assert.Equal(string.Concat(Enumerable.Repeat("ab", 32)), info.Asset.Sha256);
         Assert.EndsWith("/releases/tag/v2.1.0", info.PageUrl);
     }
 
     [Fact]
     public void Parse_PicksAppImage_ForAppImageKind() =>
-        Assert.Equal("AB-AV1-GUI-linux-x64-v2.1.0.AppImage", UpdateChecker.Parse(Release(), Current, "linux-x64", InstallKind.AppImage).Asset!.Name);
+        Assert.Equal("Eikoma-linux-x64-v2.1.0.AppImage", UpdateChecker.Parse(Release(), Current, "linux-x64", InstallKind.AppImage).Asset!.Name);
 
     [Fact]
     public void Parse_PicksTarGz_ForPortable()
     {
         var info = UpdateChecker.Parse(Release(), Current, "osx-x64", InstallKind.Portable);
-        Assert.Equal("AB-AV1-GUI-osx-x64-v2.1.0.tar.gz", info.Asset!.Name);
+        Assert.Equal("Eikoma-osx-x64-v2.1.0.tar.gz", info.Asset!.Name);
         Assert.Null(info.Asset.Sha256); // sin digest: se usará el .sha256 de al lado
-        Assert.EndsWith("AB-AV1-GUI-osx-x64-v2.1.0.tar.gz.sha256", info.Asset.Sha256Url);
+        Assert.EndsWith("Eikoma-osx-x64-v2.1.0.tar.gz.sha256", info.Asset.Sha256Url);
     }
 
     [Fact]
@@ -175,16 +175,16 @@ public class UpdateCheckerTests
     }
 
     [Theory]
-    [InlineData("/opt/ab-av1-gui/", null, null, false, false, false, InstallKind.Managed)]
-    [InlineData("/Applications/AB-AV1 GUI.app/Contents/MacOS/", null, null, false, false, false, InstallKind.Managed)]
-    [InlineData("/tmp/.mount_abc/usr/bin/", "/home/u/AB-AV1-GUI.AppImage", "/tmp/.mount_abc", false, false, false, InstallKind.AppImage)]
+    [InlineData("/opt/eikoma/", null, null, false, false, false, InstallKind.Managed)]
+    [InlineData("/Applications/Eikoma.app/Contents/MacOS/", null, null, false, false, false, InstallKind.Managed)]
+    [InlineData("/tmp/.mount_abc/usr/bin/", "/home/u/Eikoma.AppImage", "/tmp/.mount_abc", false, false, false, InstallKind.AppImage)]
     // APPIMAGE heredado de otro AppImage que abrió la app (un lanzador, un IDE): ese archivo ajeno no se toca.
-    [InlineData("/opt/ab-av1-gui/", "/home/u/Otro.AppImage", "/tmp/.mount_xyz", false, false, false, InstallKind.Managed)]
-    [InlineData("/home/u/Downloads/AB-AV1-GUI/", null, null, false, false, true, InstallKind.Portable)]
+    [InlineData("/opt/eikoma/", "/home/u/Otro.AppImage", "/tmp/.mount_xyz", false, false, false, InstallKind.Managed)]
+    [InlineData("/home/u/Downloads/Eikoma/", null, null, false, false, true, InstallKind.Portable)]
     // Sin la marca del .tar.gz (p. ej. archivos sueltos en ~/Downloads): la carpeta nunca se sustituye.
     [InlineData("/home/u/Downloads/", null, null, false, false, false, InstallKind.Managed)]
-    [InlineData(@"C:\Users\u\AppData\Local\Programs\AB-AV1 GUI\", null, null, true, true, false, InstallKind.WindowsSetup)]
-    [InlineData(@"C:\Portable\AB-AV1 GUI\", null, null, true, false, false, InstallKind.Managed)]
+    [InlineData(@"C:\Users\u\AppData\Local\Programs\Eikoma\", null, null, true, true, false, InstallKind.WindowsSetup)]
+    [InlineData(@"C:\Portable\Eikoma\", null, null, true, false, false, InstallKind.Managed)]
     public void Detect_InstallKind(string dir, string? appImage, string? appImageDir, bool windows, bool setupRecord, bool marker, InstallKind expected) =>
         Assert.Equal(expected, InstallKinds.Detect(dir, appImage, appImageDir, windows, setupRecord, marker));
 

@@ -4,11 +4,11 @@ using AbAv1Gui.Setup.Engine.Packaging;
 
 namespace AbAv1Gui.Setup.Engine.Windows;
 
-/// <summary>Procesos de AB-AV1 GUI que se ejecutan desde una carpeta de instalación concreta.</summary>
+/// <summary>Procesos de Eikoma que se ejecutan desde una carpeta de instalación concreta.</summary>
 [SupportedOSPlatform("windows")]
 public static class AppProcesses
 {
-    /// <summary>Solo los AbAv1Gui.exe de esta carpeta: nunca otra copia portable ni procesos ajenos.</summary>
+    /// <summary>Solo los Eikoma.exe de esta carpeta: nunca otra copia portable ni procesos ajenos.</summary>
     public static List<Process> FindIn(string directory)
     {
         var found = new List<Process>();
@@ -42,7 +42,7 @@ public static class AppProcesses
         {
             foreach (var process in processes)
             {
-                log.Info($"Cerrando AB-AV1 GUI (PID {process.Id}).");
+                log.Info($"Cerrando Eikoma (PID {process.Id}).");
                 try
                 {
                     // La autoactualización lanza el Setup y la app sale sola enseguida: se le da ese margen.
@@ -52,7 +52,7 @@ public static class AppProcesses
                     // ab-av1 y ffmpeg mueren con la app (Job Object de la app).
                     process.Kill();
                     if (!process.WaitForExit(TimeSpan.FromSeconds(10)))
-                        throw new SetupException(SetupExitCode.FilesInUse, "AB-AV1 GUI sigue en ejecución y no se pudo cerrar.");
+                        throw new SetupException(SetupExitCode.FilesInUse, "Eikoma sigue en ejecución y no se pudo cerrar.");
                 }
                 catch (InvalidOperationException)
                 {
@@ -60,7 +60,7 @@ public static class AppProcesses
                 }
                 catch (System.ComponentModel.Win32Exception ex)
                 {
-                    throw new SetupException(SetupExitCode.FilesInUse, $"No se pudo cerrar AB-AV1 GUI: {ex.Message}", ex);
+                    throw new SetupException(SetupExitCode.FilesInUse, $"No se pudo cerrar Eikoma: {ex.Message}", ex);
                 }
             }
         }

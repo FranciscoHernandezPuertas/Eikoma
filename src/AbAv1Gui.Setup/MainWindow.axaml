@@ -4,7 +4,7 @@
         x:Class="AbAv1Gui.Setup.MainWindow"
         x:DataType="local:SetupViewModel"
         Title="{Binding WindowTitle}"
-        Icon="avares://AbAv1Gui-Setup/Assets/app.ico"
+        Icon="avares://Eikoma-Setup/Assets/app.ico"
         Width="800" Height="560" CanResize="False" CanMaximize="False"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource VineBackgroundBrush}"
@@ -45,9 +45,9 @@
     <Border Background="{StaticResource VineRailBrush}" BorderBrush="{StaticResource VineBorderBrush}" BorderThickness="0,0,1,0">
       <DockPanel Margin="28,32,24,24">
         <StackPanel DockPanel.Dock="Top" Spacing="4">
-          <Image Source="avares://AbAv1Gui-Setup/Assets/logo.png" Width="72" Height="72" HorizontalAlignment="Left"
-                 RenderOptions.BitmapInterpolationMode="HighQuality" AutomationProperties.Name="AB-AV1 GUI" />
-          <TextBlock Text="AB-AV1 GUI" FontSize="22" FontWeight="SemiBold" Margin="0,14,0,0" />
+          <Image Source="avares://Eikoma-Setup/Assets/logo.png" Width="72" Height="72" HorizontalAlignment="Left"
+                 RenderOptions.BitmapInterpolationMode="HighQuality" AutomationProperties.Name="Eikoma" />
+          <TextBlock Text="Eikoma" FontSize="22" FontWeight="SemiBold" Margin="0,14,0,0" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Classes="caption" Text="{Binding Version, StringFormat='v{0}'}" />
         <ItemsControl ItemsSource="{Binding Steps}" Margin="0,40,0,0" IsVisible="{Binding ShowRail}">

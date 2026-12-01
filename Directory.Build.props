@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>2.0.0</Version>
-    <Authors>AB-AV1 GUI</Authors>
+    <Authors>Eikoma</Authors>
     <NeutralLanguage>es</NeutralLanguage>
   </PropertyGroup>
 </Project>

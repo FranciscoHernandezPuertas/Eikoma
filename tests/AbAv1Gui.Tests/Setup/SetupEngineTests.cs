@@ -13,7 +13,7 @@ namespace AbAv1Gui.Tests.Setup;
 /// <summary>
 /// Motor real contra el sistema de ficheros y el registro, aislado: claves bajo
 /// HKCU\Software\AbAv1GuiSetupTests\{guid} y carpetas temporales. Nunca toca la
-/// instalación real de AB-AV1 GUI ni el menú Inicio del usuario. Solo Windows.
+/// instalación real de Eikoma ni el menú Inicio del usuario. Solo Windows.
 /// </summary>
 public sealed class SetupEngineTests : IDisposable
 {
@@ -38,7 +38,7 @@ public sealed class SetupEngineTests : IDisposable
         _temp.Dispose();
     }
 
-    private string AppDir => Path.Combine(_temp.Path, "Apps", "AB-AV1 GUI");
+    private string AppDir => Path.Combine(_temp.Path, "Apps", "Eikoma");
 
     private SetupEngine Engine(string version, Action<int>? fault = null) =>
         new(PackageReader.TryOpen(Package(version)), _env, _log) { AfterCommitStep = fault };

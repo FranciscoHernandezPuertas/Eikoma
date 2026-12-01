@@ -1,4 +1,4 @@
-# Release de escritorio de AB-AV1 GUI (adaptado del trabajo build-desktop de Vine Orb; sin web, extensión
+# Release de escritorio de Eikoma (adaptado del trabajo build-desktop de Vine Orb; sin web, extensión
 # ni Android). Un tag vX.Y.Z construye las 4 RIDs, empaqueta con ab-av1 y ffmpeg (installers/tools.json,
 # con SHA-256 fijados) y publica en GitHub Releases. workflow_dispatch construye lo mismo y solo sube
 # artifacts: sirve para probar la cadena sin publicar. Sin firma de código (README: SmartScreen, Gatekeeper).
@@ -53,7 +53,7 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="$INPUT_VERSION"; fi
           [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versión no válida: $V (se espera X.Y.Z)"; exit 1; }
           echo "VERSION=$V" >> "$GITHUB_ENV"
-          echo "NAME=AB-AV1-GUI-${{ matrix.rid }}-v$V" >> "$GITHUB_ENV"
+          echo "NAME=Eikoma-${{ matrix.rid }}-v$V" >> "$GITHUB_ENV"
 
       - name: Tests
         run: dotnet test AbAv1Gui.slnx -c Release
@@ -92,7 +92,7 @@ jobs:
           dotnet publish src/AbAv1Gui.Setup -c Release -r "${{ matrix.rid }}" -p:Version=$env:VERSION -o "build/setup-host" -v minimal
           if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar el instalador ($LASTEXITCODE)" }
           dotnet run --project tools/AbAv1Gui.Setup.Pack -c Release -- pack `
-            --host "build/setup-host/AbAv1Gui-Setup.exe" --payload "publish/${{ matrix.rid }}" `
+            --host "build/setup-host/Eikoma-Setup.exe" --payload "publish/${{ matrix.rid }}" `
             --version $env:VERSION --rid "${{ matrix.rid }}" --output "dist/$env:NAME-Setup.exe"
           if ($LASTEXITCODE -ne 0) { throw "Empaquetado o verificación del Setup fallidos ($LASTEXITCODE)" }
 
@@ -107,10 +107,10 @@ jobs:
         shell: pwsh
         run: |
           $logs = @(Get-ChildItem build/setup-logs -Filter *.log -ErrorAction SilentlyContinue) +
-                  @(Get-ChildItem $env:TEMP -Filter 'AB-AV1-GUI-Setup-*.log' -ErrorAction SilentlyContinue)
+                  @(Get-ChildItem $env:TEMP -Filter 'Eikoma-Setup-*.log' -ErrorAction SilentlyContinue)
           foreach ($log in $logs) { Write-Host "===== $($log.FullName)"; Get-Content $log.FullName }
 
-      # Carpeta raíz AB-AV1-GUI/ (descomprimir nunca suelta archivos sueltos en Descargas) y la marca que
+      # Carpeta raíz Eikoma/ (descomprimir nunca suelta archivos sueltos en Descargas) y la marca que
       # permite a la app sustituir esa carpeta al actualizarse (InstallKinds.PortableMarker).
       - name: Empaquetar (.tar.gz portable)
         if: runner.os != 'Windows'
@@ -119,9 +119,9 @@ jobs:
           set -euo pipefail
           sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
           mkdir -p dist build/portable
-          cp -a "publish/${{ matrix.rid }}" build/portable/AB-AV1-GUI
-          touch build/portable/AB-AV1-GUI/.abav1gui-portable
-          tar -czf "dist/$NAME.tar.gz" -C build/portable AB-AV1-GUI
+          cp -a "publish/${{ matrix.rid }}" build/portable/Eikoma
+          touch build/portable/Eikoma/.abav1gui-portable
+          tar -czf "dist/$NAME.tar.gz" -C build/portable Eikoma
           (cd dist && sha256 "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
 
       - name: Empaquetar (Linux .AppImage, .deb y .rpm)
@@ -140,9 +140,9 @@ jobs:
           APPDIR="build/AppDir"
           rm -rf build/AppDir && mkdir -p "$APPDIR/usr/bin"
           cp -a "publish/$RID/." "$APPDIR/usr/bin/"
-          ln -s usr/bin/AbAv1Gui "$APPDIR/AppRun"
-          cp installers/linux/ab-av1-gui.desktop "$APPDIR/ab-av1-gui.desktop"
-          cp installers/icon-512.png "$APPDIR/ab-av1-gui.png"
+          ln -s usr/bin/Eikoma "$APPDIR/AppRun"
+          cp installers/linux/eikoma.desktop "$APPDIR/eikoma.desktop"
+          cp installers/icon-512.png "$APPDIR/eikoma.png"
           curl -fsSL -o build/runtime "$RUNTIME_URL"
           curl -fsSL -o build/appimagetool "$APPIMAGETOOL_URL"
           echo "$RUNTIME_SHA256  build/runtime" | sha256sum -c -
@@ -158,7 +158,7 @@ jobs:
           echo "$NFPM_SHA256  build/nfpm.tar.gz" | sha256sum -c -
           tar -xzf build/nfpm.tar.gz -C build nfpm
           export NFPM_VERSION="$VERSION" NFPM_ARCH=amd64 NFPM_PAYLOAD="$PWD/publish/$RID"
-          export NFPM_DESKTOP="$PWD/installers/linux/ab-av1-gui.desktop" NFPM_ICON="$PWD/installers/icon-512.png"
+          export NFPM_DESKTOP="$PWD/installers/linux/eikoma.desktop" NFPM_ICON="$PWD/installers/icon-512.png"
           build/nfpm package --config installers/linux/nfpm.yaml --packager deb --target "dist/$NAME.deb"
           build/nfpm package --config installers/linux/nfpm.yaml --packager rpm --target "dist/$NAME.rpm"
           for f in "$NAME.AppImage" "$NAME.deb" "$NAME.rpm"; do (cd dist && sha256sum "$f" > "$f.sha256"); done
@@ -169,7 +169,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf build/dmg build/AppIcon.iconset
-          APP="build/dmg/AB-AV1 GUI.app"
+          APP="build/dmg/Eikoma.app"
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp -a "publish/${{ matrix.rid }}/." "$APP/Contents/MacOS/"
           sed "s/__VERSION__/${VERSION}/g" installers/macos/Info.plist > "$APP/Contents/Info.plist"
@@ -182,7 +182,7 @@ jobs:
           # Firma ad hoc (sin identidad): Apple Silicon no ejecuta binarios sin ninguna firma. No es notarización.
           codesign --force --deep --sign - "$APP"
           ln -s /Applications "build/dmg/Applications"
-          hdiutil create -quiet -ov -volname "AB-AV1 GUI ${VERSION}" -srcfolder build/dmg -format UDBZ "dist/$NAME.dmg"
+          hdiutil create -quiet -ov -volname "Eikoma ${VERSION}" -srcfolder build/dmg -format UDBZ "dist/$NAME.dmg"
           (cd dist && shasum -a 256 "$NAME.dmg" > "$NAME.dmg.sha256")
 
       - name: Subir artefactos
@@ -217,7 +217,7 @@ jobs:
           expected=()
           for f in win-x64-v$V-Setup.exe win-x64-v$V.zip linux-x64-v$V.AppImage linux-x64-v$V.deb linux-x64-v$V.rpm \
                    linux-x64-v$V.tar.gz osx-arm64-v$V.dmg osx-arm64-v$V.tar.gz osx-x64-v$V.dmg osx-x64-v$V.tar.gz; do
-            expected+=("AB-AV1-GUI-$f" "AB-AV1-GUI-$f.sha256")
+            expected+=("Eikoma-$f" "Eikoma-$f.sha256")
           done
           diff <(printf '%s\n' "${expected[@]}" | sort) <(ls dist | sort)
           (cd dist && for s in *.sha256; do sha256sum -c "$s"; done)
@@ -228,4 +228,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
-            --title "AB-AV1 GUI ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+            --title "Eikoma ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag

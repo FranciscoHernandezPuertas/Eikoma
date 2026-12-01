@@ -1,6 +1,6 @@
 {
-  "app.title": "AB-AV1 GUI",
-  "dialog.alreadyRunning": "AB-AV1 GUI ya está abierto. Cierra esta ventana y usa la otra.",
+  "app.title": "Eikoma",
+  "dialog.alreadyRunning": "Eikoma ya está abierto. Cierra esta ventana y usa la otra.",
   "dialog.cancel": "Cancelar",
   "dialog.closeAfterCurrent": "Terminar este archivo y cerrar",
   "dialog.closeMessage": "¿Qué hacemos con el archivo en curso?",
@@ -218,7 +218,7 @@
   "update.downloadFailed": "La descarga falló o no cuadra su SHA-256; no se ha instalado nada. ({0})",
   "update.downloading": "Descargando… {0} %",
   "update.install": "Actualizar a {0}",
-  "update.notice": "Hay una versión nueva de AB-AV1 GUI ({0}). Puedes instalarla en Ajustes → Actualizaciones.",
+  "update.notice": "Hay una versión nueva de Eikoma ({0}). Puedes instalarla en Ajustes → Actualizaciones.",
   "update.openPage": "Abrir la página de la versión nueva",
   "update.queueNote": "Nunca se actualiza con la cola en marcha: si está trabajando, la actualización espera a que pare y después la cola sigue.",
   "update.title": "Actualizaciones",

@@ -66,7 +66,7 @@ public class UpdateServiceTests : IDisposable
         var updates = Make();
         await updates.CheckAsync(manual: true);
         await updates.RequestUpdateAsync();
-        Assert.EndsWith("AB-AV1-GUI-win-x64-v2.1.0-Setup.exe", _installed.Single());
+        Assert.EndsWith("Eikoma-win-x64-v2.1.0-Setup.exe", _installed.Single());
         Assert.False(_resumed.Single()); // la cola estaba parada: no arranca sola al volver
     }
 

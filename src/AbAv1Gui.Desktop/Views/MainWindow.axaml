@@ -6,7 +6,7 @@
                    xmlns:controls="using:AbAv1Gui.Desktop.Controls"
                    x:Class="AbAv1Gui.Desktop.Views.MainWindow"
                    x:DataType="vm:ShellViewModel"
-                   Title="AB-AV1 GUI" Icon="avares://AbAv1Gui/icon.ico"
+                   Title="Eikoma" Icon="avares://Eikoma/icon.ico"
                    Width="1120" Height="780" MinWidth="760" MinHeight="540"
                    Background="{DynamicResource VineWindowBackgroundBrush}">
   <Panel>
@@ -496,8 +496,8 @@
       <Border Grid.Column="0" Classes="nav">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="8,2,0,18">
-            <TextBlock Text="AB-AV1" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource VinePrimaryBrush}" />
-            <TextBlock Text="GUI 2.0" Opacity="0.6" />
+            <TextBlock Text="Eikoma" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource VinePrimaryBrush}" />
+            <TextBlock Text="一コマに、美を。" Opacity="0.6" ToolTip.Tip="Beauty in every frame." />
           </StackPanel>
           <ItemsControl ItemsSource="{Binding NavItems}">
             <ItemsControl.ItemTemplate>

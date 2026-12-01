@@ -18,7 +18,7 @@ namespace AbAv1Gui.Setup;
 /// </summary>
 internal static partial class Program
 {
-    private const string UninstallTempPrefix = "AbAv1Gui-Uninstall-";
+    private const string UninstallTempPrefix = "Eikoma-Uninstall-";
 
     [STAThread]
     public static int Main(string[] args)
@@ -45,13 +45,13 @@ internal static partial class Program
         }
 
         using var log = new SetupLog(line.LogPath ?? SetupLog.DefaultPath());
-        log.Info($"AB-AV1 GUI Setup {typeof(Program).Assembly.GetName().Version} · {RuntimeInformation.OSDescription} · " +
+        log.Info($"Eikoma Setup {typeof(Program).Assembly.GetName().Version} · {RuntimeInformation.OSDescription} · " +
                  $"{RuntimeInformation.ProcessArchitecture} · args: {string.Join(' ', args)}");
         try
         {
             if (Environment.OSVersion.Version < Product.MinimumWindows)
                 throw new SetupException(SetupExitCode.UnsupportedSystem,
-                    $"AB-AV1 GUI necesita Windows 10 versión 1809 o posterior ({Environment.OSVersion.Version}).");
+                    $"Eikoma necesita Windows 10 versión 1809 o posterior ({Environment.OSVersion.Version}).");
             CleanStaleUninstallCopies(log);
 
             var self = Environment.ProcessPath ?? throw new SetupException(SetupExitCode.Error, "No se conoce la ruta del ejecutable.");
@@ -59,7 +59,7 @@ internal static partial class Program
             var mode = line.Mode == SetupMode.Install && package is null ? SetupMode.Uninstall : line.Mode;
             if (package is null && mode == SetupMode.Verify)
                 throw new SetupException(SetupExitCode.CorruptPackage, "Este ejecutable no contiene ningún paquete de instalación.");
-            if (package is not null) log.Info($"Paquete: AB-AV1 GUI {package.Manifest.Version} ({package.Manifest.Rid}), {package.Manifest.Files.Count} ficheros.");
+            if (package is not null) log.Info($"Paquete: Eikoma {package.Manifest.Version} ({package.Manifest.Rid}), {package.Manifest.Files.Count} ficheros.");
 
             string? parking = null;
             if (mode == SetupMode.Uninstall)
@@ -105,7 +105,7 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Si este ejecutable es el desinstalador de una instalación (<c>…\uninstall\AbAv1Gui-Uninstall.exe</c>),
+    /// Si este ejecutable es el desinstalador de una instalación (<c>…\uninstall\Eikoma-Uninstall.exe</c>),
     /// devuelve la carpeta instalada: no puede borrarse a sí mismo y se relanza desde %TEMP%.
     /// </summary>
     private static string? RunningFromInstallation(string self)

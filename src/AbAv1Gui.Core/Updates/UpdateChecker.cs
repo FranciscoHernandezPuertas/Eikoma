@@ -20,7 +20,7 @@ public enum InstallKind
 public static class InstallKinds
 {
     /// <summary>
-    /// Archivo vacío que solo trae el .tar.gz portable (dentro de su carpeta raíz AB-AV1-GUI/). Sin él la carpeta
+    /// Archivo vacío que solo trae el .tar.gz portable (dentro de su carpeta raíz Eikoma/). Sin él la carpeta
     /// de la app nunca se sustituye: podría ser /opt, un .app o una carpeta con archivos del usuario.
     /// </summary>
     public const string PortableMarker = ".abav1gui-portable";
@@ -61,7 +61,7 @@ public sealed class UpdateChecker(HttpClient http)
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, LatestUrl);
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("AB-AV1-GUI", current.ToString(3)));
+            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("Eikoma", current.ToString(3)));
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) return null;
@@ -93,7 +93,7 @@ public sealed class UpdateChecker(HttpClient http)
             InstallKind.AppImage => ".AppImage",
             _ => ".tar.gz",
         };
-        var wanted = $"AB-AV1-GUI-{rid}-{tag}{suffix}";
+        var wanted = $"Eikoma-{rid}-{tag}{suffix}";
         var assets = release.GetProperty("assets").EnumerateArray().ToList();
         var asset = assets.FirstOrDefault(a => a.GetProperty("name").GetString() == wanted);
         if (asset.ValueKind == JsonValueKind.Undefined) return new UpdateInfo(latest, tag, page, null, false);

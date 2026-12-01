@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="AbAv1Gui.Setup.App"
              RequestedThemeVariant="Dark">
-  <!-- Tokens del tema oscuro de AB-AV1 GUI (VineThemes "dark": fondo #121212,
+  <!-- Tokens del tema oscuro de Eikoma (VineThemes "dark": fondo #121212,
        tarjeta #1e1e1e, borde blanco 10 %) con el magenta del icono como acento.
        Acento Fluent: en oscuro los botones primarios usan Light2 con texto
        oscuro, como Windows 11 (contraste > 7:1). -->

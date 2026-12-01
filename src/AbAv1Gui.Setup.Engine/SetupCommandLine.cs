@@ -61,15 +61,15 @@ public sealed record SetupCommandLine(
 
     public const string Usage =
         """
-        AB-AV1 GUI Setup
+        Eikoma Setup
           /SILENT              Sin asistente: solo muestra el progreso.
           /VERYSILENT          Sin ninguna ventana.
           /SUPPRESSMSGBOXES    Sin mensajes ni diálogos de error.
           /NORESTART           Aceptado por compatibilidad (nunca se reinicia).
-          /DIR="ruta"          Carpeta de instalación (por defecto %LOCALAPPDATA%\Programs\AB-AV1 GUI).
+          /DIR="ruta"          Carpeta de instalación (por defecto %LOCALAPPDATA%\Programs\Eikoma).
           /LANG=es             Idioma: en, es.
           /TASKS="desktopicon" Crea el acceso del escritorio ("!desktopicon" o "" lo quita).
-          /LOG[="ruta"]        Ruta del log (por defecto %TEMP%\AB-AV1-GUI-Setup-*.log).
+          /LOG[="ruta"]        Ruta del log (por defecto %TEMP%\Eikoma-Setup-*.log).
           /UPDATE              Solo actualiza: falla si no hay una instalación previa.
           /RELAUNCH[=resume]   Desatendido: al terminar bien, abre la app (con =resume, reanudando la cola).
           /VERIFY              Comprueba la integridad del paquete y sale.

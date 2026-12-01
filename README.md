@@ -1,4 +1,8 @@
-# AB-AV1 GUI 2.0
+# Eikoma
+
+**一コマに、美を。** · *Beauty in every frame.*
+
+> Proyecto independiente: no es oficial ni está afiliado con ab-av1. Hasta la 2.0 se llamaba AB-AV1 GUI.
 
 App de escritorio (Windows, Linux y macOS) para convertir carpetas de vídeo a AV1 con
 [ab-av1](https://github.com/alexheretic/ab-av1) sin estar delante: toda la noche o mientras
@@ -69,9 +73,9 @@ encuentra ab-av1, ffmpeg y ffprobe.
 
 | Sistema | Carpeta |
 | --- | --- |
-| Windows | `%APPDATA%\AB-AV1-GUI` |
-| Linux | `~/.config/ab-av1-gui` (o `$XDG_CONFIG_HOME/ab-av1-gui`) |
-| macOS | `~/Library/Application Support/AB-AV1-GUI` |
+| Windows | `%APPDATA%\Eikoma` |
+| Linux | `~/.config/eikoma` (o `$XDG_CONFIG_HOME/eikoma`) |
+| macOS | `~/Library/Application Support/Eikoma` |
 
 Ahí están `settings.json`, `queue.json` (con su copia `.bak`) y `logs/`, con un log por archivo.
 
@@ -81,7 +85,7 @@ Al abrir la app con archivos pendientes, pregunta si reanudar o descartar. Con
 `--resume` reanuda sin preguntar:
 
 ```powershell
-AbAv1Gui.exe --resume
+Eikoma.exe --resume
 ```
 
 ## Publicar una versión
