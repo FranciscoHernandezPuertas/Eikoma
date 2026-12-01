@@ -33,8 +33,14 @@ public sealed class AutomationService
     public bool InSchedule(DateTime now) => !_s.ScheduleEnabled || TimeWindow.Contains(TimeOnly.FromDateTime(now),
         TimeWindow.Parse(_s.ScheduleStart) ?? default, TimeWindow.Parse(_s.ScheduleEnd) ?? default);
 
-    /// <summary>Llegaron vídeos vigilados: se arranca en cuanto se pueda (horario y uso del PC mandan).</summary>
-    public void RequestStart() => _pendingStart = true;
+    /// <summary>
+    /// Llegaron vídeos vigilados: se arranca en cuanto se pueda (horario y uso del PC mandan), salvo que el usuario
+    /// haya parado la cola: eso espera a que él vuelva a iniciarla o a que se abra la siguiente franja.
+    /// </summary>
+    public void RequestStart()
+    {
+        if (!_q.StoppedByUser) _pendingStart = true;
+    }
 
     public void Tick()
     {
@@ -45,13 +51,18 @@ public sealed class AutomationService
 
         var blocked = _gate.Update(_s.PauseWhenActive ? _idle() : null, TimeSpan.FromMinutes(_s.IdleMinutes));
         var busy = _q.IsRunning || _q.PostActionCountdown is not null;
-        switch (AutoPilot.Decide(inSchedule && !blocked, busy, _q.IsHardPaused, _q.PausedByAutomation, _q.HasPending, _pendingStart))
+        // Un arranque o una reanudación a mano fuera de horario mandan hasta que esa ejecución termine.
+        var allowed = (inSchedule && !blocked) || _q.UserOverride;
+        var action = AutoPilot.Decide(allowed, busy, _q.IsHardPaused, _q.PausedByAutomation, _q.HasPending, _pendingStart);
+        switch (action)
         {
-            case AutoAction.Start: _ = _q.StartAsync(); break;
+            case AutoAction.Start: _ = _q.AutoStartAsync(); break;
             case AutoAction.Pause: _q.AutoPause(); break;
             case AutoAction.Resume: _q.AutoResume(); break;
         }
-        if (_q.IsRunning || !_q.HasPending) _pendingStart = false;
+        // Tras un intento (aunque pare enseguida, p. ej. sin espacio) no se reintenta cada 5 s. Una estimación en
+        // marcha no consume el arranque: al acabar, se convierte.
+        if (action == AutoAction.Start || (_q.IsRunning && !_q.IsEstimating) || !_q.HasPending) _pendingStart = false;
 
         KeepAwake.Set(_q.IsRunning && !_q.IsHardPaused);
         ArmWake(now);
@@ -74,13 +85,20 @@ public sealed class FolderWatcher(AppSettings settings, AtomicJsonStore<HashSet<
     private static readonly IReadOnlySet<string> NoDone = new HashSet<string>();
     private readonly HashSet<string> _seen = store.Load(() => new HashSet<string>());
 
-    public void MarkSeen(IEnumerable<string?> paths)
+    private readonly Dictionary<string, long> _lastSizes = new();
+
+    /// <returns>Los que no se habían visto todavía.</returns>
+    public IReadOnlyList<string> MarkSeen(IEnumerable<string?> paths)
     {
         lock (_seen)
         {
-            var changed = false;
-            foreach (var p in paths.OfType<string>()) changed |= _seen.Add(p);
-            if (changed) store.Save(_seen);
+            var added = paths.OfType<string>().Where(_seen.Add).ToList();
+            if (added.Count > 0)
+            {
+                try { store.Save(_seen); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // se guarda con el siguiente cambio
+            }
+            return added;
         }
     }
 
@@ -92,12 +110,27 @@ public sealed class FolderWatcher(AppSettings settings, AtomicJsonStore<HashSet<
     {
         IReadOnlySet<string> seen;
         lock (_seen) seen = _seen.ToHashSet();
-        var found = settings.WatchedFolders.ToList()
-            .SelectMany(f => FolderWatch.NewFiles(Scan(f), seen, File.GetLastWriteTimeUtc, nowUtc))
-            .Distinct()
-            .ToList();
-        MarkSeen(found);
-        return found;
+        var scanned = settings.WatchedFolders.ToList().SelectMany(Scan).Distinct().ToList();
+        var found = FolderWatch.NewFiles(scanned, seen, File.GetLastWriteTimeUtc, Size, CanOpenExclusive, _lastSizes, nowUtc);
+        // Lo que se dio por visto durante el escaneo (una salida que acaba de terminar) no entra.
+        return MarkSeen(found);
+    }
+
+    private static long Size(string path)
+    {
+        try { return new FileInfo(path).Length; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return -1; }
+    }
+
+    /// <summary>En Windows falla si otro programa lo tiene abierto para escribir (en Linux y macOS no hay bloqueo obligatorio).</summary>
+    private static bool CanOpenExclusive(string path)
+    {
+        try
+        {
+            using var _ = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
     private static IReadOnlyList<string> Scan(string folder)

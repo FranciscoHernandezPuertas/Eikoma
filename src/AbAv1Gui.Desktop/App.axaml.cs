@@ -121,6 +121,10 @@ public partial class App : Application
                     automation.RequestStart();
                 }
             }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Antivirus, disco de red o un vídeo que desaparece: no tumba la app con la cola en marcha; otro sondeo lo reintenta.
+            }
             finally { polling = false; }
         }
         var tray = CreateTray(window);
@@ -190,7 +194,7 @@ public partial class App : Application
         if (pending == 0) return;
         if (Program.Args.Contains("--resume"))
         {
-            await queueVm.StartAsync();
+            await queueVm.AutoStartAsync(); // al iniciar sesión: el horario y el uso del PC siguen mandando
             return;
         }
         var choice = await Dialogs.ChoiceAsync(window, l["dialog.resumeTitle"],

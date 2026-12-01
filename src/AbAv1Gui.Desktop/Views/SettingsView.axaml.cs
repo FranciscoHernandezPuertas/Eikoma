@@ -13,7 +13,8 @@ public partial class SettingsView : UserControl
 
     private async void OnAddWatched(object? sender, RoutedEventArgs e)
     {
-        foreach (var folder in await PickFoldersAsync()) Vm?.AddWatchedFolder(folder);
+        foreach (var folder in await PickFoldersAsync())
+            if (Vm is { } vm) await vm.AddWatchedFolderAsync(folder);
     }
 
     private async void OnAddProfile(object? sender, RoutedEventArgs e)

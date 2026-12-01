@@ -168,12 +168,14 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public ObservableCollection<string> WatchedFolders { get; } = new();
     /// <summary>Lo conecta App: marca como vistos los vídeos que ya había en la carpeta.</summary>
-    public Action<string>? WatchedFolderAdded { get; set; }
+    public Func<string, Task>? WatchedFolderAdded { get; set; }
 
-    public void AddWatchedFolder(string folder)
+    /// <summary>La carpeta solo se vigila cuando ya se han apuntado sus vídeos actuales: si no, el sondeo los encolaría todos.</summary>
+    public async Task AddWatchedFolderAsync(string folder)
     {
         if (_s.WatchedFolders.Contains(folder)) return;
-        WatchedFolderAdded?.Invoke(folder);
+        if (WatchedFolderAdded is { } baseline) await baseline(folder);
+        if (_s.WatchedFolders.Contains(folder)) return;
         Set(() => _s.WatchedFolders.Add(folder));
         WatchedFolders.Add(folder);
     }

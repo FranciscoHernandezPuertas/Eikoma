@@ -118,7 +118,8 @@
           <CheckBox Content="{l:Tr auto.pauseActive}" IsChecked="{Binding PauseWhenActive}" Margin="0,8,0,0" IsEnabled="{Binding IsIdleSupported}" />
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,0,0,0" IsEnabled="{Binding PauseWhenActive}">
             <TextBlock Text="{l:Tr auto.idleMinutes}" VerticalAlignment="Center" />
-            <NumericUpDown Value="{Binding IdleMinutes}" Minimum="1" Maximum="240" Increment="1" FormatString="0" Width="130" />
+            <NumericUpDown Value="{Binding IdleMinutes}" Minimum="1" Maximum="240" Increment="1" FormatString="0" Width="130"
+                           AutomationProperties.Name="{l:Tr auto.idleMinutes}" />
           </StackPanel>
           <TextBlock Text="{l:Tr auto.idleUnsupported}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
                      IsVisible="{Binding !IsIdleSupported}" />

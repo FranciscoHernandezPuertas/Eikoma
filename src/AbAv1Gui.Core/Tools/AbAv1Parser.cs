@@ -30,7 +30,7 @@ public static partial class AbAv1Parser
                     Num(root, "predicted_encode_percent"), root.TryGetProperty("from_cache", out var c) && c.GetBoolean()),
                 "crf-search-done" => new SearchDone(Num(root, "crf"), Num(root, "vmaf"), (long)Num(root, "predicted_encode_size"),
                     Num(root, "predicted_encode_percent"),
-                    root.TryGetProperty("predicted_encode_seconds", out var t) && t.TryGetDouble(out var secs) ? secs : null),
+                    root.TryGetProperty("predicted_encode_seconds", out var t) && t.ValueKind == JsonValueKind.Number ? t.GetDouble() : null),
                 "crf-search-error" => new SearchError(root.TryGetProperty("message", out var m) ? m.GetString() ?? "" : ""),
                 _ => null,
             };

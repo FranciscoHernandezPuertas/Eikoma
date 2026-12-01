@@ -96,7 +96,8 @@ public partial class MainWindow : SukiWindow
         if (choice is < 0 or 2) return;
         IsClosing = true;
 
-        if (choice == 0) vm.Queue.PauseAfterCurrentCommand.Execute(null);
+        // En pausa por el horario el archivo no avanza: "terminar este" esperaría horas. Se detiene (vuelve a Pendiente).
+        if (choice == 0 && !vm.Queue.PausedByAutomation) vm.Queue.PauseAfterCurrentCommand.Execute(null);
         else vm.Queue.Stop();
         // Se espera a que el runner termine: así la cola queda guardada y sin temporales.
         while (vm.Queue.IsRunning) await Task.Delay(200);

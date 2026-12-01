@@ -42,7 +42,7 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
         IsPaused = false;
         while (!ct.IsCancellationRequested)
         {
-            if ((estimateOnly ? queue.Items.FirstOrDefault(i => i.State == ItemState.Pending && i.FoundCrf is null) : queue.NextPending()) is not { } item)
+            if ((estimateOnly ? queue.Items.FirstOrDefault(i => i.State == ItemState.Pending && i.FoundCrf is null && i.PredictedPercent is null) : queue.NextPending()) is not { } item)
             {
                 QueueFinished?.Invoke();
                 return;
@@ -131,7 +131,10 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
                             item.FoundCrf = search.Crf;
                             item.FoundVmaf = search.Vmaf;
                             if (!estimateOnly) break;
-                            DeleteTemps(item); // muestras y copia limpia: la codificación real no las necesita
+                            // Un CRF medido sobre la copia limpia no sirve sin ella: la conversión buscará otra vez
+                            // (la estimación queda en PredictedPercent). Así no se guarda una copia de tamaño completo.
+                            if (item.CleanedInputPath is not null) item.FoundCrf = item.FoundVmaf = null;
+                            DeleteTemps(item);
                             Set(item, ItemState.Pending);
                             return;
                         default:

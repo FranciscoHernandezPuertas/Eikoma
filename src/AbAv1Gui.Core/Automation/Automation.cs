@@ -72,7 +72,8 @@ public static class ProfileRules
 
     public static bool IsUnder(string fullPath, string folder)
     {
-        var dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
+        var dir = Path.GetFullPath(folder);
+        if (!Path.EndsInDirectorySeparator(dir)) dir += Path.DirectorySeparatorChar; // "E:\" o "/" ya lo traen
         var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         return fullPath.StartsWith(dir, comparison);
     }
@@ -83,8 +84,25 @@ public static class FolderWatch
     /// <summary>Un vídeo modificado hace menos de esto puede estar aún copiándose o descargándose.</summary>
     public static readonly TimeSpan SettleTime = TimeSpan.FromMinutes(2);
 
-    /// <summary>Vídeos que no se habían visto y ya no cambian.</summary>
+    /// <summary>
+    /// Vídeos no vistos que ya no cambian: sin escribir desde hace SettleTime, con el mismo tamaño que en el sondeo
+    /// anterior (un torrent parado conserva la fecha pero no está completo) y que nadie tiene abiertos para escribir.
+    /// </summary>
+    /// <param name="lastSizes">Tamaños del sondeo anterior; se actualiza con los de este.</param>
     public static IReadOnlyList<string> NewFiles(IEnumerable<string> scanned, IReadOnlySet<string> seen, Func<string, DateTime> lastWriteUtc,
-        DateTime nowUtc) =>
-        scanned.Where(p => !seen.Contains(p) && nowUtc - lastWriteUtc(p) >= SettleTime).ToList();
+        Func<string, long> size, Func<string, bool> canOpenExclusive, IDictionary<string, long> lastSizes, DateTime nowUtc)
+    {
+        var result = new List<string>();
+        var current = new Dictionary<string, long>();
+        foreach (var p in scanned.Where(p => !seen.Contains(p)))
+        {
+            var length = size(p);
+            current[p] = length;
+            if (lastSizes.TryGetValue(p, out var before) && before == length && nowUtc - lastWriteUtc(p) >= SettleTime && canOpenExclusive(p))
+                result.Add(p);
+        }
+        lastSizes.Clear();
+        foreach (var (p, length) in current) lastSizes[p] = length;
+        return result;
+    }
 }

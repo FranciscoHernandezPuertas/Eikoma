@@ -89,11 +89,36 @@ public class Hito5Tests
     }
 
     [Fact]
-    public void FolderWatch_SkipsSeenAndStillCopying()
+    public void FolderWatch_NeedsSameSizeTwice_OldDate_AndNoWriter()
     {
         var now = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
-        var times = new Dictionary<string, DateTime> { ["old"] = now.AddHours(-1), ["seen"] = now.AddHours(-1), ["copying"] = now.AddSeconds(-30) };
-        Assert.Equal(["old"], FolderWatch.NewFiles(times.Keys, new HashSet<string> { "seen" }, p => times[p], now));
+        var old = now.AddHours(-1);
+        var times = new Dictionary<string, DateTime> { ["old"] = old, ["seen"] = old, ["copying"] = now.AddSeconds(-30), ["stalled"] = old, ["locked"] = old };
+        var sizes = new Dictionary<string, long> { ["old"] = 5, ["seen"] = 5, ["copying"] = 5, ["stalled"] = 5, ["locked"] = 5 };
+        var last = new Dictionary<string, long>();
+        var seen = new HashSet<string> { "seen" };
+        IReadOnlyList<string> Poll() => FolderWatch.NewFiles(times.Keys, seen, p => times[p], p => sizes[p], p => p != "locked", last, now);
+
+        Assert.Empty(Poll()); // primer sondeo: aún no hay tamaño anterior
+        sizes["stalled"] = 9; // un torrent parado sigue creciendo de vez en cuando
+        Assert.Equal(["old"], Poll());
+        Assert.Equal(["old", "stalled"], Poll().Order());
+    }
+
+    [Fact]
+    public void ProfileRules_DriveRootFolder()
+    {
+        var root = Path.GetPathRoot(Path.GetTempPath())!;
+        var anime = new EncodeProfile(MinVmaf: 93);
+        var s = new AppSettings { FolderProfiles = [new FolderProfile(root, anime)] };
+        Assert.Same(anime, ProfileRules.For(Path.Combine(root, "Anime", "e1.mkv"), s));
+    }
+
+    [Fact]
+    public void DesktopExec_EscapesPerSpec_AndRejectsNewlines()
+    {
+        Assert.Equal(@"""/a b/c\\$x%%""", Autostart.DesktopExec("/a b/c$x%"));
+        Assert.Throws<IOException>(() => Autostart.DesktopExec("/a\nExec=evil"));
     }
 
     [Fact]
@@ -109,8 +134,8 @@ public class Hito5Tests
         var fresh = Path.Combine(dir, "Ep 2.mkv");
         File.WriteAllBytes(fresh, [1]);
         Assert.Empty(watcher.Poll(DateTime.UtcNow)); // recién copiado
-        Assert.Equal([fresh], watcher.Poll(DateTime.UtcNow.AddMinutes(5)));
-        Assert.Empty(watcher.Poll(DateTime.UtcNow.AddMinutes(10))); // ya visto
+        Assert.Equal([fresh], watcher.Poll(DateTime.UtcNow.AddMinutes(5))); // mismo tamaño que en el sondeo anterior
+        Assert.Empty(watcher.Poll(DateTime.UtcNow.AddMinutes(15))); // ya visto
     }
 
     [Theory]
@@ -230,9 +255,20 @@ public class Hito5Tests
         Assert.True(vm.IsHardPaused);
         Assert.False(vm.PausedByAutomation);
 
+        now = now.AddHours(8); // fuera de la franja con la pausa del usuario: nada cambia
+        auto.Tick();
+        vm.TogglePauseCommand.Execute(null); // el usuario reanuda fuera de horario: manda hasta que acabe la ejecución
+        auto.Tick();
+        Assert.False(vm.IsHardPaused);
+        Assert.True(vm.UserOverride);
+
         vm.Stop();
         hold.SetResult();
         await WaitUntil(() => !vm.IsRunning);
+        Assert.True(vm.StoppedByUser);
+        auto.RequestStart(); // llegan vídeos vigilados tras "Detener": no se rearranca
+        auto.Tick();
+        Assert.False(vm.IsRunning);
         KeepAwake.Set(false);
     }
 

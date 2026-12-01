@@ -206,19 +206,34 @@ public sealed partial class QueueViewModel : ObservableObject
         Refresh();
     }
 
+    /// <summary>"Iniciar" del usuario: manda sobre el horario y el uso del PC hasta que esta ejecución termine.</summary>
     [RelayCommand]
-    public Task StartAsync() => RunAsync(estimateOnly: false);
+    public Task StartAsync() => RunAsync(estimateOnly: false, byUser: true);
+
+    /// <summary>Arranque por el horario, las carpetas vigiladas o --resume: el horario puede pausarlo.</summary>
+    public Task AutoStartAsync() => RunAsync(estimateOnly: false, byUser: false);
 
     /// <summary>Busca el CRF de los pendientes sin convertir: cuánto espacio y tiempo se ahorraría.</summary>
     [RelayCommand]
-    public Task EstimateAsync() => RunAsync(estimateOnly: true);
+    public Task EstimateAsync() => RunAsync(estimateOnly: true, byUser: true);
 
-    private async Task RunAsync(bool estimateOnly)
+    /// <summary>El usuario inició o reanudó a mano: la automatización no pausa esta ejecución.</summary>
+    public bool UserOverride { get; private set; }
+
+    /// <summary>El usuario detuvo o pidió parar tras el actual: los vídeos vigilados no la vuelven a arrancar.</summary>
+    public bool StoppedByUser { get; private set; }
+
+    private bool _runnerActive;
+    private string? _statusBeforeAutoPause;
+
+    private async Task RunAsync(bool estimateOnly, bool byUser)
     {
         if (IsRunning) return;
         IsRunning = true;
         IsEstimating = estimateOnly;
         PausedByAutomation = false;
+        UserOverride = byUser;
+        StoppedByUser = false;
         var needsGpu = _queue.Items.Any(i => i.State == ItemState.Pending
             && (i.Profile.Mode != EncodeMode.Av1Cpu || i.Profile.Decode == DecodeMode.Gpu));
         if (_ready is not null && needsGpu) await _ready();
@@ -228,13 +243,16 @@ public sealed partial class QueueViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         try
         {
+            _runnerActive = true;
             await Runner.RunAsync(_cts.Token, estimateOnly);
         }
         finally
         {
+            _runnerActive = false;
             IsRunning = false;
             IsEstimating = false;
             PausedByAutomation = false;
+            UserOverride = false;
             PauseAfterCurrentRequested = false;
             CurrentStatus = Localizer.Instance[Runner.IsPaused ? "queue.paused" : "queue.idle"];
             Refresh();
@@ -261,10 +279,12 @@ public sealed partial class QueueViewModel : ObservableObject
     /// <summary>Pausa inmediata desde la automatización (horario o uso del PC).</summary>
     public void AutoPause()
     {
-        if (!IsRunning || IsHardPaused) return;
+        // Mientras se espera la detección de GPU el runner aún no corre: su RunAsync deshará IsPaused y no los procesos.
+        if (!_runnerActive || IsHardPaused) return;
         Runner.PauseNow();
         IsHardPaused = true;
         PausedByAutomation = true;
+        _statusBeforeAutoPause = CurrentStatus;
         CurrentStatus = Localizer.Instance["queue.autoPaused"];
     }
 
@@ -274,6 +294,7 @@ public sealed partial class QueueViewModel : ObservableObject
         PausedByAutomation = false;
         Runner.ResumeNow();
         IsHardPaused = false;
+        if (_statusBeforeAutoPause is { } status) CurrentStatus = status;
     }
 
     /// <summary>
@@ -287,6 +308,7 @@ public sealed partial class QueueViewModel : ObservableObject
     {
         Runner.PauseAfterCurrent = true;
         PauseAfterCurrentRequested = true;
+        StoppedByUser = true;
     }
 
     [RelayCommand]
@@ -294,12 +316,18 @@ public sealed partial class QueueViewModel : ObservableObject
     {
         if (IsHardPaused) Runner.ResumeNow(); else Runner.PauseNow();
         IsHardPaused = Runner.IsPaused;
+        if (!IsHardPaused)
+        {
+            UserOverride = true; // reanudó a mano: el horario y el uso del PC no lo pausan hasta que acabe esta ejecución
+            if (PausedByAutomation && _statusBeforeAutoPause is { } status) CurrentStatus = status;
+        }
         PausedByAutomation = false; // la decisión del usuario manda
     }
 
     [RelayCommand]
     public void Stop()
     {
+        StoppedByUser = true;
         if (IsHardPaused) TogglePause(); // un proceso suspendido no puede morir limpio en todos los SO
         _cts?.Cancel();
     }

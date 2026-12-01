@@ -32,7 +32,8 @@ public static partial class IdleTime
                 var match = HidIdle().Match(Output("ioreg", "-c", "IOHIDSystem", "-d", "4"));
                 return match.Success ? TimeSpan.FromTicks(long.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) / 100) : null;
             }
-            return long.TryParse(Output("xprintidle").Trim(), CultureInfo.InvariantCulture, out var ms) ? TimeSpan.FromMilliseconds(ms) : Unsupported();
+            // Un fallo puntual (sin DISPLAY justo al iniciar sesión) no desactiva la función: solo si no existe.
+            return long.TryParse(Output("xprintidle").Trim(), CultureInfo.InvariantCulture, out var ms) ? TimeSpan.FromMilliseconds(ms) : null;
         }
         catch (Win32Exception)
         {
@@ -49,9 +50,11 @@ public static partial class IdleTime
     private static string Output(string exe, params string[] args)
     {
         using var p = Process.Start(new ProcessStartInfo(exe, args) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
-        var text = p.StandardOutput.ReadToEnd();
-        p.WaitForExit(2000);
-        return text;
+        // Corre en el hilo de UI: un ioreg o xprintidle colgado no puede congelar la ventana.
+        var read = p.StandardOutput.ReadToEndAsync();
+        if (read.Wait(2000)) return read.Result;
+        try { p.Kill(); } catch (InvalidOperationException) { }
+        return "";
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -180,12 +183,21 @@ public static class Autostart
                 [Desktop Entry]
                 Type=Application
                 Name=Eikoma
-                Exec="{Exe.Replace("\"", "\\\"", StringComparison.Ordinal)}" {Args}
+                Exec={DesktopExec(Exe)} {Args}
                 X-GNOME-Autostart-enabled=true
                 """);
     }
 
     private static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>Ruta entrecomillada para Exec= según la especificación de .desktop (comillas, luego escape de cadena y %).</summary>
+    public static string DesktopExec(string path)
+    {
+        if (path.IndexOfAny(['\n', '\r']) >= 0) throw new IOException("Invalid path");
+        var quoted = "\"" + path.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)
+            .Replace("`", "\\`", StringComparison.Ordinal).Replace("$", "\\$", StringComparison.Ordinal) + "\"";
+        return quoted.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "%%", StringComparison.Ordinal);
+    }
 
     private static void Write(string path, bool enabled, string content)
     {
