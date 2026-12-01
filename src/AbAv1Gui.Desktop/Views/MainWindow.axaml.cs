@@ -2,10 +2,13 @@ using AbAv1Gui.Desktop.Controls;
 using AbAv1Gui.Desktop.Services;
 using AbAv1Gui.Desktop.Themes;
 using AbAv1Gui.Desktop.ViewModels;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using SukiUI.Controls;
 
 namespace AbAv1Gui.Desktop.Views;
@@ -58,6 +61,24 @@ public partial class MainWindow : SukiWindow
         layer.Play(scene, role => palette.TryGetValue(role, out var c) ? c : Color.TryParse(role, out var hex) ? hex : accent);
     }
 
+    /// <summary>
+    /// Cambia el tema con un fundido: el contenido reaparece en 350 ms sobre el fondo del tema nuevo.
+    /// shortcut: no es un fundido cruzado (la foto con RenderTargetBitmap sale mal escalada con DPI distinto de 100 %).
+    /// </summary>
+    public void FadeThemeChange(Action apply)
+    {
+        if (this.FindControl<Panel>("Root") is not { } root)
+        {
+            apply();
+            return;
+        }
+        root.Transitions = null;
+        root.Opacity = 0.25;
+        apply();
+        root.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(350), Easing = new CubicEaseOut() }];
+        Dispatcher.UIThread.Post(() => root.Opacity = 1, DispatcherPriority.Render);
+    }
+
     private void OnDismissNotice(object? sender, RoutedEventArgs e)
     {
         if (Vm is not null) Vm.Notice = null;
@@ -75,7 +96,8 @@ public partial class MainWindow : SukiWindow
         if (choice is < 0 or 2) return;
         IsClosing = true;
 
-        if (choice == 0) vm.Queue.PauseAfterCurrentCommand.Execute(null);
+        // En pausa por el horario el archivo no avanza: "terminar este" esperaría horas. Se detiene (vuelve a Pendiente).
+        if (choice == 0 && !vm.Queue.PausedByAutomation) vm.Queue.PauseAfterCurrentCommand.Execute(null);
         else vm.Queue.Stop();
         // Se espera a que el runner termine: así la cola queda guardada y sin temporales.
         while (vm.Queue.IsRunning) await Task.Delay(200);

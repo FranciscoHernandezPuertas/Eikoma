@@ -18,6 +18,8 @@
       <ToggleButton Classes="small" Content="{l:Tr queue.pauseNow}" IsChecked="{Binding IsHardPaused, Mode=OneWay}"
                     Command="{Binding TogglePauseCommand}" Margin="0,0,8,8" IsVisible="{Binding IsRunning}" />
       <Button Classes="small" Content="{l:Tr queue.stop}" Command="{Binding StopCommand}" Margin="0,0,16,8" IsVisible="{Binding IsRunning}" />
+      <Button Classes="small" Content="{l:Tr queue.estimate}" Command="{Binding EstimateCommand}" Margin="0,0,8,8"
+              IsVisible="{Binding !IsRunning}" ToolTip.Tip="{l:Tr queue.estimateHint}" />
       <Button Classes="small" Content="{l:Tr queue.retryFailed}" Command="{Binding RetryFailedCommand}" Margin="0,0,8,8" />
       <Button Classes="small" Content="{l:Tr queue.clearFinished}" Command="{Binding ClearFinishedCommand}" Margin="0,0,16,8" />
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
@@ -46,6 +48,8 @@
           <ProgressBar Value="{Binding Percent}" Maximum="100" Height="8" Foreground="{DynamicResource VinePrimaryBrush}" />
           <TextBlock Text="{Binding Speed}" Opacity="0.75" />
           <TextBlock Text="{Binding CurrentQuality}" Opacity="0.75" />
+          <TextBlock Text="{Binding EstimateText}" TextWrapping="Wrap" Foreground="{DynamicResource VinePrimaryVariantBrush}"
+                     IsVisible="{Binding EstimateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <TextBlock Text="{l:Tr queue.pauseAfterRequested}" IsVisible="{Binding PauseAfterCurrentRequested}"
                      Foreground="{DynamicResource VinePrimaryVariantBrush}" />
         </StackPanel>
@@ -81,6 +85,8 @@
                             Command="{Binding $parent[ItemsControl].((vm:QueueViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding}" />
                     <Button Content="↓" ToolTip.Tip="{l:Tr queue.down}" Padding="8,2"
                             Command="{Binding $parent[ItemsControl].((vm:QueueViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding}" />
+                    <Button Content="⇆" ToolTip.Tip="{l:Tr queue.compare}" AutomationProperties.Name="{l:Tr queue.compare}" Padding="8,2"
+                            Click="OnCompare" IsVisible="{Binding CanCompare}" />
                     <Button Content="📄" ToolTip.Tip="{l:Tr queue.openLog}" Padding="8,2" Click="OnOpenLog" />
                     <Button Content="✕" ToolTip.Tip="{l:Tr queue.remove}" Padding="8,2"
                             Command="{Binding $parent[ItemsControl].((vm:QueueViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />

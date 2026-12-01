@@ -1,5 +1,7 @@
 using System.Globalization;
+using AbAv1Gui.Core.Automation;
 using AbAv1Gui.Core.Gpu;
+using AbAv1Gui.Core.History;
 using AbAv1Gui.Core.Persistence;
 using AbAv1Gui.Core.Queue;
 using AbAv1Gui.Core.Runner;
@@ -10,6 +12,7 @@ using AbAv1Gui.Desktop.Services;
 using AbAv1Gui.Desktop.ViewModels;
 using AbAv1Gui.Desktop.Views;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
@@ -20,7 +23,10 @@ public partial class App : Application
 {
     private readonly AtomicJsonStore<AppSettings> _settingsStore = new(AppPaths.SettingsFile);
     private readonly AtomicJsonStore<EncodeQueue> _queueStore = new(AppPaths.QueueFile);
+    private readonly AtomicJsonStore<List<HistoryEntry>> _historyStore = new(Path.Combine(AppPaths.DataDir, "history.json"));
     private readonly ThemeService _theme = new();
+    private MainWindow? _window;
+    private string? _appliedMode;
     private AppSettings _settings = new();
     private EncodeQueue _queue = new();
     private GpuCapabilities? _gpu;
@@ -78,18 +84,64 @@ public partial class App : Application
         var queueVm = new QueueViewModel(_queue, () => _settings, tools, files, SaveQueue,
             PowerActions.Execute, t => Task.Delay(t), a => Dispatcher.UIThread.Post(a),
             () => _gpu ?? GpuCapabilities.None, () => _gpuDetection);
-        var shell = new ShellViewModel(queueVm, settingsVm);
+        var history = _historyStore.Load(() => new List<HistoryEntry>());
+        var historyVm = new HistoryViewModel(history, () => _historyStore.Save(history));
+        var shell = new ShellViewModel(queueVm, settingsVm, historyVm);
         queueVm.SettingsChanged += SaveSettings;
         queueVm.Notice += text => shell.Notice = text;
         queueVm.Runner.Log += AppendLog;
 
-        var window = new MainWindow { DataContext = shell };
+        var window = _window = new MainWindow { DataContext = shell };
+        var watcher = new FolderWatcher(_settings, new AtomicJsonStore<HashSet<string>>(Path.Combine(AppPaths.DataDir, "watched-seen.json")));
+        var automation = new AutomationService(_settings, queueVm, IdleTime.Get, () => DateTime.Now);
+        settingsVm.WatchedFolderAdded = folder => Task.Run(() => watcher.Baseline(folder));
+        queueVm.Runner.ItemChanged += item =>
+        {
+            var state = item.State; // el hilo del runner sigue: se fija el estado del momento
+            if (state == ItemState.Done) watcher.MarkSeen([item.SourcePath, item.OutputPath]); // una salida con plantilla propia no es "nueva"
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (state == ItemState.Done) historyVm.Add(item);
+                else if (state == ItemState.Failed) Notify("notify.failedTitle",
+                    $"{Path.GetFileName(item.SourcePath)}: {Localizer.Instance.Translate(item.Reason)}", "warning");
+            });
+        };
+        queueVm.Completed += () => Notify("notify.doneTitle", Localizer.Instance.Translate($"notify.doneMessage|{queueVm.SavedText}"), "white_check_mark");
+        var polling = false;
+        async Task PollWatchedAsync()
+        {
+            if (polling || _settings.WatchedFolders.Count == 0) return;
+            polling = true;
+            try
+            {
+                var found = await Task.Run(() => watcher.Poll(DateTime.UtcNow));
+                if (found.Count > 0 && queueVm.AddFiles(found) is var added and > 0)
+                {
+                    shell.Notice = Localizer.Instance.Translate($"watch.added|{added}");
+                    automation.RequestStart();
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Antivirus, disco de red o un vídeo que desaparece: no tumba la app con la cola en marcha; otro sondeo lo reintenta.
+            }
+            finally { polling = false; }
+        }
+        var tray = CreateTray(window);
         queueVm.CloseRequested += () => desktop.Shutdown();
         desktop.MainWindow = window;
         var updates = CreateUpdates(window, queueVm, shell, () => desktop.Shutdown());
         settingsVm.AttachUpdates(updates);
         window.Opened += async (_, _) => await OnOpenedAsync(window, queueVm);
         window.Opened += async (_, _) => await updates.CheckAsync(manual: false);
+        window.Opened += async (_, _) => await PollWatchedAsync();
+        new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, (_, _) =>
+        {
+            automation.Tick();
+            if (_settings.ThemeMode == "time" && EffectiveMode(DateTime.Now) != _appliedMode) ApplyLook();
+            tray.ToolTipText = queueVm.IsRunning && queueVm.CurrentName is { } name ? $"Eikoma · {name} · {queueVm.Percent} %" : "Eikoma";
+        }).Start();
+        new DispatcherTimer(TimeSpan.FromMinutes(5), DispatcherPriority.Background, async (_, _) => await PollWatchedAsync()).Start();
         // Una vez al día: se mira cada hora si ya toca (el PC puede pasar días encendido convirtiendo).
         new DispatcherTimer(TimeSpan.FromHours(1), DispatcherPriority.Background, async (_, _) => await updates.CheckAsync(manual: false)).Start();
         base.OnFrameworkInitializationCompleted();
@@ -142,7 +194,7 @@ public partial class App : Application
         if (pending == 0) return;
         if (Program.Args.Contains("--resume"))
         {
-            await queueVm.StartAsync();
+            await queueVm.AutoStartAsync(); // al iniciar sesión: el horario y el uso del PC siguen mandando
             return;
         }
         var choice = await Dialogs.ChoiceAsync(window, l["dialog.resumeTitle"],
@@ -165,7 +217,59 @@ public partial class App : Application
         }
     });
 
-    private void ApplyLook() => _theme.Apply(_settings.Theme, _settings.ThemeMode, _settings.ThematicStyle, _settings.ThematicFont);
+    /// <summary>Aplica el tema; con la ventana a la vista y el fundido activo, el cambio se desvanece en vez de saltar.</summary>
+    private void ApplyLook()
+    {
+        var mode = _appliedMode = EffectiveMode(DateTime.Now);
+        // "Sistema" con modo por hora: claro u oscuro según la hora en vez de según el SO.
+        var key = _settings.ThemeMode == "time" && _settings.Theme == VineThemes.SystemKey ? mode : _settings.Theme;
+        void Apply() => _theme.Apply(key, mode, _settings.ThematicStyle, _settings.ThematicFont);
+        if (_settings.FadeThemes && _window is { IsVisible: true } window) window.FadeThemeChange(Apply);
+        else Apply();
+    }
+
+    /// <summary>Modo "time": claro entre DayStart y NightStart, oscuro el resto.</summary>
+    private string EffectiveMode(DateTime now) => _settings.ThemeMode != "time" ? _settings.ThemeMode
+        : TimeWindow.Contains(TimeOnly.FromDateTime(now), TimeWindow.Parse(_settings.DayStart) ?? new TimeOnly(8, 0),
+            TimeWindow.Parse(_settings.NightStart) ?? new TimeOnly(20, 0)) ? "light" : "dark";
+
+    private void Notify(string titleKey, string message, string tag)
+    {
+        if (string.IsNullOrWhiteSpace(_settings.NotifyUrl)) return;
+        _ = Notifier.SendAsync(_settings.NotifyUrl, Localizer.Instance[titleKey], message, tag);
+    }
+
+    /// <summary>
+    /// Icono en la bandeja: abrir y salir. Minimizar lo esconde ahí si el ajuste está activo; en Linux solo se minimiza
+    /// (sin extensión de bandeja en GNOME la ventana quedaría inalcanzable).
+    /// </summary>
+    private TrayIcon CreateTray(MainWindow window)
+    {
+        var l = Localizer.Instance;
+        var show = new NativeMenuItem(l["tray.show"]);
+        var quit = new NativeMenuItem(l["tray.quit"]);
+        var tray = new TrayIcon { Icon = window.Icon, ToolTipText = "Eikoma", Menu = new NativeMenu { show, quit } };
+        l.LanguageChanged += () => { show.Header = l["tray.show"]; quit.Header = l["tray.quit"]; };
+        void Show()
+        {
+            window.Show();
+            if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+            window.Activate();
+        }
+        tray.Clicked += (_, _) => Show();
+        show.Click += (_, _) => Show();
+        quit.Click += (_, _) => { Show(); window.Close(); }; // pasa por la confirmación si la cola está en marcha
+        TrayIcon.SetIcons(this, new TrayIcons { tray });
+        var canHide = !OperatingSystem.IsLinux();
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Window.WindowStateProperty && window.WindowState == WindowState.Minimized && _settings.MinimizeToTray && canHide)
+                window.Hide();
+        };
+        if (Program.Args.Contains("--tray"))
+            window.Opened += (_, _) => { if (canHide) window.Hide(); else window.WindowState = WindowState.Minimized; };
+        return tray;
+    }
     private void SaveSettings() => _settingsStore.Save(_settings);
     private void SaveQueue() => _queueStore.Save(_queue);
 

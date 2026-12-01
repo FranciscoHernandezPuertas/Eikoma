@@ -42,6 +42,13 @@ public partial class QueueView : UserControl
             Vm?.AddFiles(items.Select(i => i.TryGetLocalPath()).OfType<string>());
     }
 
+    private void OnCompare(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is not QueueRowViewModel { Item.OutputPath: { } output } row || Vm is not { } vm) return;
+        var settings = vm.Settings;
+        new CompareWindow(row.Item.SourcePath, output, () => settings).Show((Window)TopLevel.GetTopLevel(this)!);
+    }
+
     private void OnOpenLog(object? sender, RoutedEventArgs e)
     {
         if ((sender as Control)?.DataContext is not QueueRowViewModel row) return;

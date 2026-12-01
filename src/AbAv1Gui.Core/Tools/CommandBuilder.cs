@@ -73,6 +73,10 @@ public static class CommandBuilder
          "-map", "0:s?", "-c:s", "copy", "-map_chapters", "0", output],
     ];
 
+    /// <summary>Un fotograma a PNG para el comparador (búsqueda rápida por -ss antes de -i).</summary>
+    public static IReadOnlyList<string> Frame(string input, double seconds, string output) =>
+        ["-y", "-v", "error", "-ss", N(seconds), "-i", input, "-map", "0:v:0", "-frames:v", "1", output];
+
     public static IReadOnlyList<string> Probe(string input) =>
         ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", input];
 

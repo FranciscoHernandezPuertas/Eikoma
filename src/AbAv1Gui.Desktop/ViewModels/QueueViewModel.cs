@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AbAv1Gui.Core.Automation;
 using AbAv1Gui.Core.Gpu;
 using AbAv1Gui.Core.Naming;
 using AbAv1Gui.Core.Queue;
@@ -19,6 +20,7 @@ public sealed partial class QueueRowViewModel(QueueItem item) : ObservableObject
     public QueueItem Item { get; } = item;
     public string Name => Path.GetFileName(Item.SourcePath);
     public string Folder => Path.GetDirectoryName(Item.SourcePath) ?? "";
+    public bool CanCompare => Item is { State: ItemState.Done, OutputPath: not null };
 
     [ObservableProperty] private ItemState _state = item.State;
     [ObservableProperty] private string _stateText = "";
@@ -28,6 +30,7 @@ public sealed partial class QueueRowViewModel(QueueItem item) : ObservableObject
     public void Refresh()
     {
         State = Item.State;
+        OnPropertyChanged(nameof(CanCompare));
         StateText = Localizer.Instance[$"state.{Item.State}"];
         Icon = Item.State switch
         {
@@ -46,6 +49,10 @@ public sealed partial class QueueRowViewModel(QueueItem item) : ObservableObject
             parts.Add($"{(Item.Encoder is null ? "CRF" : "QP")} {crf.ToString(CultureInfo.InvariantCulture)}");
         Detail = string.Join(" · ", parts);
     }
+
+    public static string Duration(double seconds) => TimeSpan.FromSeconds(seconds) is var t && t.TotalHours >= 1
+        ? $"{(int)t.TotalHours} h {t.Minutes:00} min"
+        : $"{Math.Max(1, (int)Math.Round(t.TotalMinutes))} min";
 
     public static string Bytes(long bytes) => bytes switch
     {
@@ -98,6 +105,7 @@ public sealed partial class QueueViewModel : ObservableObject
     }
 
     public QueueRunner Runner { get; }
+    public AppSettings Settings => _settings();
     public ObservableCollection<QueueRowViewModel> Items { get; } = new();
     public ObservableCollection<ChartPoint> ChartPoints { get; } = new();
 
@@ -122,6 +130,8 @@ public sealed partial class QueueViewModel : ObservableObject
     [ObservableProperty] private string _savedText = "";
     [ObservableProperty] private int? _postActionCountdown;
     [ObservableProperty] private string _chartAxis = "CRF";
+    [ObservableProperty] private bool _isEstimating;
+    [ObservableProperty] private string _estimateText = "";
 
     [ObservableProperty] private IReadOnlyList<Choice<PostQueueAction>> _postActionChoices = [];
 
@@ -169,17 +179,20 @@ public sealed partial class QueueViewModel : ObservableObject
         UpdateTotals();
     }
 
-    public void AddFiles(IEnumerable<string> paths)
+    /// <returns>Cuántos archivos nuevos entraron en la cola.</returns>
+    public int AddFiles(IEnumerable<string> paths)
     {
+        var before = _queue.Items.Count;
         foreach (var path in paths)
         {
             if (Directory.Exists(path)) { AddFolder(path); continue; }
             if (!File.Exists(path) || !LibraryScanner.VideoExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)
                 || LibraryScanner.IsGeneratedOutput(Path.GetFileName(path))) continue;
-            _queue.Add(path, Path.GetDirectoryName(Path.GetFullPath(path))!, _settings().Profile, new FileInfo(path).Length);
+            _queue.Add(path, Path.GetDirectoryName(Path.GetFullPath(path))!, ProfileRules.For(path, _settings()), new FileInfo(path).Length);
         }
         _persist();
         Refresh();
+        return _queue.Items.Count - before;
     }
 
     public void AddFolder(string folder)
@@ -188,16 +201,39 @@ public sealed partial class QueueViewModel : ObservableObject
         var done = _queue.Items.Where(i => i.State == ItemState.Done)
             .SelectMany(i => new[] { i.SourcePath, i.OutputPath }).OfType<string>().ToHashSet();
         foreach (var path in LibraryScanner.Scan(folder, done))
-            _queue.Add(path, folder, _settings().Profile, new FileInfo(path).Length);
+            _queue.Add(path, folder, ProfileRules.For(path, _settings()), new FileInfo(path).Length);
         _persist();
         Refresh();
     }
 
+    /// <summary>"Iniciar" del usuario: manda sobre el horario y el uso del PC hasta que esta ejecución termine.</summary>
     [RelayCommand]
-    public async Task StartAsync()
+    public Task StartAsync() => RunAsync(estimateOnly: false, byUser: true);
+
+    /// <summary>Arranque por el horario, las carpetas vigiladas o --resume: el horario puede pausarlo.</summary>
+    public Task AutoStartAsync() => RunAsync(estimateOnly: false, byUser: false);
+
+    /// <summary>Busca el CRF de los pendientes sin convertir: cuánto espacio y tiempo se ahorraría.</summary>
+    [RelayCommand]
+    public Task EstimateAsync() => RunAsync(estimateOnly: true, byUser: true);
+
+    /// <summary>El usuario inició o reanudó a mano: la automatización no pausa esta ejecución.</summary>
+    public bool UserOverride { get; private set; }
+
+    /// <summary>El usuario detuvo o pidió parar tras el actual: los vídeos vigilados no la vuelven a arrancar.</summary>
+    public bool StoppedByUser { get; private set; }
+
+    private bool _runnerActive;
+    private string? _statusBeforeAutoPause;
+
+    private async Task RunAsync(bool estimateOnly, bool byUser)
     {
         if (IsRunning) return;
         IsRunning = true;
+        IsEstimating = estimateOnly;
+        PausedByAutomation = false;
+        UserOverride = byUser;
+        StoppedByUser = false;
         var needsGpu = _queue.Items.Any(i => i.State == ItemState.Pending
             && (i.Profile.Mode != EncodeMode.Av1Cpu || i.Profile.Decode == DecodeMode.Gpu));
         if (_ready is not null && needsGpu) await _ready();
@@ -207,23 +243,58 @@ public sealed partial class QueueViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         try
         {
-            await Runner.RunAsync(_cts.Token);
+            _runnerActive = true;
+            await Runner.RunAsync(_cts.Token, estimateOnly);
         }
         finally
         {
+            _runnerActive = false;
             IsRunning = false;
+            IsEstimating = false;
+            PausedByAutomation = false;
+            UserOverride = false;
             PauseAfterCurrentRequested = false;
             CurrentStatus = Localizer.Instance[Runner.IsPaused ? "queue.paused" : "queue.idle"];
             Refresh();
         }
         // "Iniciar" con la cola vacía no debe apagar el equipo: solo si esta ejecución terminó algo.
         var postActionRan = false;
-        if (_queueFinished && _finishedThisRun > 0)
+        if (_queueFinished && _finishedThisRun > 0 && !estimateOnly)
         {
             Notice?.Invoke(string.Format(CultureInfo.InvariantCulture, Localizer.Instance["queue.finished"], SavedText));
+            Completed?.Invoke();
             if (_settings().PostAction != PostQueueAction.None) postActionRan = await RunPostActionAsync(_settings().PostAction);
         }
         if (!postActionRan) Idle?.Invoke();
+    }
+
+    /// <summary>La cola terminó todo lo pendiente (no al pausar, detener ni estimar).</summary>
+    public event Action? Completed;
+
+    public bool HasPending => _queue.Items.Any(i => i.State == ItemState.Pending);
+
+    /// <summary>La pausa actual la puso el horario o el uso del PC: la automatización la quitará.</summary>
+    public bool PausedByAutomation { get; private set; }
+
+    /// <summary>Pausa inmediata desde la automatización (horario o uso del PC).</summary>
+    public void AutoPause()
+    {
+        // Mientras se espera la detección de GPU el runner aún no corre: su RunAsync deshará IsPaused y no los procesos.
+        if (!_runnerActive || IsHardPaused) return;
+        Runner.PauseNow();
+        IsHardPaused = true;
+        PausedByAutomation = true;
+        _statusBeforeAutoPause = CurrentStatus;
+        CurrentStatus = Localizer.Instance["queue.autoPaused"];
+    }
+
+    public void AutoResume()
+    {
+        if (!PausedByAutomation) return;
+        PausedByAutomation = false;
+        Runner.ResumeNow();
+        IsHardPaused = false;
+        if (_statusBeforeAutoPause is { } status) CurrentStatus = status;
     }
 
     /// <summary>
@@ -237,6 +308,7 @@ public sealed partial class QueueViewModel : ObservableObject
     {
         Runner.PauseAfterCurrent = true;
         PauseAfterCurrentRequested = true;
+        StoppedByUser = true;
     }
 
     [RelayCommand]
@@ -244,11 +316,18 @@ public sealed partial class QueueViewModel : ObservableObject
     {
         if (IsHardPaused) Runner.ResumeNow(); else Runner.PauseNow();
         IsHardPaused = Runner.IsPaused;
+        if (!IsHardPaused)
+        {
+            UserOverride = true; // reanudó a mano: el horario y el uso del PC no lo pausan hasta que acabe esta ejecución
+            if (PausedByAutomation && _statusBeforeAutoPause is { } status) CurrentStatus = status;
+        }
+        PausedByAutomation = false; // la decisión del usuario manda
     }
 
     [RelayCommand]
     public void Stop()
     {
+        StoppedByUser = true;
         if (IsHardPaused) TogglePause(); // un proceso suspendido no puede morir limpio en todos los SO
         _cts?.Cancel();
     }
@@ -364,5 +443,11 @@ public sealed partial class QueueViewModel : ObservableObject
             .Sum(i => i.SourceSize - i.OutputSize!.Value);
         SavedText = QueueRowViewModel.Bytes(Math.Max(0, saved));
         OnPropertyChanged(nameof(TotalText));
+
+        var estimated = _queue.Items.Where(i => i is { State: ItemState.Pending, PredictedPercent: not null }).ToList();
+        var seconds = estimated.Sum(i => i.PredictedSeconds ?? 0);
+        EstimateText = estimated.Count == 0 ? "" : Localizer.Instance.Translate(string.Join('|', "queue.estimateResult", estimated.Count,
+            QueueRowViewModel.Bytes((long)estimated.Sum(i => i.SourceSize * Math.Max(0, 1 - i.PredictedPercent!.Value / 100))),
+            seconds > 0 ? Localizer.Instance.Translate($"queue.estimateTime|{QueueRowViewModel.Duration(seconds)}") : ""));
     }
 }

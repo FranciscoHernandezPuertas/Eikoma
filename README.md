@@ -29,7 +29,14 @@ estás fuera. Hecha con .NET 10, Avalonia 12 y SukiUI, con las paletas de Vine O
   medido con libvmaf, y los ajustes de máxima calidad de cada fabricante en 10 bits. La app averigua lo que
   tu GPU puede hacer probándolo, no por su nombre.
 - Valores por defecto de ab-av1: **VMAF 95**, **tamaño máximo 80 %**, **preset 8**.
-- 68 temas de Vine Orb con su variante clara u oscura, en español e inglés.
+- **Automatización:** convertir solo en un horario (despertando el PC en Windows), pausar mientras usas el
+  PC, carpetas vigiladas cuyos vídeos nuevos entran solos en la cola, perfiles por carpeta (otro VMAF para
+  anime que para películas), avisos al móvil con [ntfy](https://ntfy.sh) al terminar o si algo falla, bandeja
+  del sistema e inicio con la sesión. Mientras convierte, el equipo no se suspende.
+- **Estimar** antes de convertir cuánto espacio y tiempo ahorrarías (la conversión después no repite la
+  búsqueda), **comparador** de un fotograma original frente al convertido e **historial** con el espacio
+  ahorrado por serie.
+- 68 temas de Vine Orb con su variante clara u oscura (también según la hora del día), en español e inglés.
 
 ## Instalar
 
@@ -77,7 +84,8 @@ encuentra ab-av1, ffmpeg y ffprobe.
 | Linux | `~/.config/eikoma` (o `$XDG_CONFIG_HOME/eikoma`) |
 | macOS | `~/Library/Application Support/Eikoma` |
 
-Ahí están `settings.json`, `queue.json` (con su copia `.bak`) y `logs/`, con un log por archivo.
+Ahí están `settings.json`, `queue.json` (con su copia `.bak`), `history.json` (lo convertido, para el
+historial), `watched-seen.json` (vídeos ya vistos en las carpetas vigiladas) y `logs/`, con un log por archivo.
 
 ## Reanudar
 
@@ -88,6 +96,9 @@ Al abrir la app con archivos pendientes, pregunta si reanudar o descartar. Con
 Eikoma.exe --resume
 ```
 
+`--tray` abre la app en la bandeja (en Linux, minimizada). «Abrir Eikoma al iniciar sesión» usa
+`--tray --resume`.
+
 ## Publicar una versión
 
 Sube un tag `vX.Y.Z` y `.github/workflows/release.yml` construye Windows, Linux y macOS,
@@ -96,6 +107,9 @@ archivo. Desde Actions, "Run workflow" construye lo mismo sin publicar.
 
 ## Estado
 
-Hechos los **hitos 1 (núcleo)**, **2 (GPU)**, **3 (temas)** y **4 (instaladores y
-autoactualización)** del rediseño (`docs/superpowers/specs/`). Falta el hito 5: horario,
-carpetas vigiladas, avisos al móvil, comparador e historial.
+Hechos los cinco hitos del rediseño (`docs/superpowers/specs/`): **1 (núcleo)**, **2 (GPU)**,
+**3 (temas)**, **4 (instaladores y autoactualización)** y **5 (automatización, Estimar, comparador e
+historial)**.
+
+Límites conocidos: despertar el PC solo en Windows (en Linux y macOS hace falta ser administrador);
+saber si usas el PC en Linux necesita `xprintidle` (X11); el comparador no mapea tonos HDR.

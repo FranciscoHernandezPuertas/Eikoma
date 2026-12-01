@@ -9,7 +9,7 @@
                    Title="Eikoma" Icon="avares://Eikoma/icon.ico"
                    Width="1120" Height="780" MinWidth="760" MinHeight="540"
                    Background="{DynamicResource VineWindowBackgroundBrush}">
-  <Panel>
+  <Panel x:Name="Root">
     <!-- Capas de fondo de los temáticos: copia literal de VineOrb.Desktop/Views/MainWindow.axaml
          (líneas 193-670). Ocultas por defecto; las muestran las clases que ThemeService pone en la
          ventana. Sin hit testing. -->
@@ -545,6 +545,9 @@
               </DataTemplate>
               <DataTemplate DataType="vm:SettingsViewModel">
                 <views:SettingsView />
+              </DataTemplate>
+              <DataTemplate DataType="vm:HistoryViewModel">
+                <views:HistoryView />
               </DataTemplate>
             </ContentControl.DataTemplates>
           </ContentControl>
