@@ -2,12 +2,16 @@ using AbAv1Gui.Core.Gpu;
 using AbAv1Gui.Core.Settings;
 using AbAv1Gui.Core.Tools;
 using AbAv1Gui.Desktop.Services;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AbAv1Gui.Desktop.ViewModels;
 
-public sealed record ThemeOption(string Key, string Display) { public override string ToString() => Display; }
+/// <summary>Muestra de la galería de temas: fondo, franja de tarjeta y punto de primario del tema.</summary>
+public sealed record ThemeSwatch(string Key, string Name, string Icon, IBrush Background, IBrush Card, IBrush Primary, bool IsSelected);
+public sealed record ThemeGroup(string Title, IReadOnlyList<ThemeSwatch> Themes);
 public sealed record Choice<T>(T Value, string Display) { public override string ToString() => Display; }
 
 /// <summary>Página Ajustes: cada cambio se guarda al momento; tema e idioma se aplican en vivo.</summary>
@@ -31,7 +35,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         Localizer.Instance.LanguageChanged += RefreshTexts;
     }
 
-    [ObservableProperty] private IReadOnlyList<ThemeOption> _themes = [];
+    [ObservableProperty] private IReadOnlyList<ThemeGroup> _themeGroups = [];
+    [ObservableProperty] private IReadOnlyList<Choice<string>> _thematicStyles = [];
+    [ObservableProperty] private IReadOnlyList<Choice<string>> _thematicFonts = [];
     [ObservableProperty] private IReadOnlyList<Choice<string>> _themeModes = [];
     [ObservableProperty] private IReadOnlyList<Choice<ProcessPriority>> _priorities = [];
     [ObservableProperty] private IReadOnlyList<Choice<FloorExhaustedAction>> _floorActions = [];
@@ -133,10 +139,25 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    public ThemeOption? Theme
+    [RelayCommand]
+    private void SelectTheme(string key)
     {
-        get => Themes.FirstOrDefault(t => t.Key == _s.Theme);
-        set { if (value is not null && value.Key != _s.Theme) { Set(() => _s.Theme = value.Key); _applyLook(); } }
+        if (key == _s.Theme || !VineThemes.IsKnown(key)) return;
+        Set(() => _s.Theme = key);
+        _applyLook();
+        BuildThemeGroups();
+    }
+
+    public Choice<string>? SelectedThematicStyle
+    {
+        get => ThematicStyles.FirstOrDefault(c => c.Value == _s.ThematicStyle);
+        set { if (value is not null && value.Value != _s.ThematicStyle) { Set(() => _s.ThematicStyle = value.Value); _applyLook(); } }
+    }
+
+    public Choice<string>? SelectedThematicFont
+    {
+        get => ThematicFonts.FirstOrDefault(c => c.Value == _s.ThematicFont);
+        set { if (value is not null && value.Value != _s.ThematicFont) { Set(() => _s.ThematicFont = value.Value); _applyLook(); } }
     }
 
     public Choice<string>? ThemeMode
@@ -156,17 +177,35 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void RefreshTexts()
     {
         var l = Localizer.Instance;
-        Themes = [new(VineThemes.SystemKey, $"🖥️ {l["theme.system"]}"),
-            .. VineThemes.All.Select(t => new ThemeOption(t.Key, $"{t.Icon} {l[$"theme.{t.Key}"]} · {l[$"themeGroup.{t.Group}"]}"))];
+        BuildThemeGroups();
+        ThematicStyles = [new("subtle", l["settings.styleSubtle"]), new("expressive", l["settings.styleExpressive"])];
+        ThematicFonts = [new("none", l["settings.fontNone"]), new("minimal", l["settings.fontMinimal"]), new("full", l["settings.fontFull"])];
         ThemeModes = [new("native", l["settings.modeNative"]), new("light", l["settings.modeLight"]), new("dark", l["settings.modeDark"])];
         Priorities = [new(ProcessPriority.Normal, l["settings.priorityNormal"]), new(ProcessPriority.BelowNormal, l["settings.priorityBelow"]),
             new(ProcessPriority.Idle, l["settings.priorityIdle"])];
         FloorActions = [new(FloorExhaustedAction.Skip, l["settings.floorSkip"]), new(FloorExhaustedAction.UseBest, l["settings.floorUseBest"])];
-        OnPropertyChanged(nameof(Theme));
+        OnPropertyChanged(nameof(SelectedThematicStyle));
+        OnPropertyChanged(nameof(SelectedThematicFont));
         OnPropertyChanged(nameof(ThemeMode));
         OnPropertyChanged(nameof(Priority));
         OnPropertyChanged(nameof(FloorAction));
         RefreshGpu();
+    }
+
+    /// <summary>Grupos en el orden del catálogo; "Sistema" abre el grupo Base con los colores de claro y oscuro.</summary>
+    private void BuildThemeGroups()
+    {
+        var l = Localizer.Instance;
+        static IBrush B(string hex) => new ImmutableSolidColorBrush(VineThemes.ParseColor(hex));
+        ThemeSwatch Swatch(VineTheme t) => new(t.Key, l[$"theme.{t.Key}"], t.Icon, B(t.Background), B(t.CardBackground), B(t.Primary), t.Key == _s.Theme);
+        var light = VineThemes.Get("light");
+        var dark = VineThemes.Get("dark");
+        var system = new ThemeSwatch(VineThemes.SystemKey, l["theme.system"], "🖥️", B(light.Background), B(dark.CardBackground), B(dark.Primary),
+            _s.Theme == VineThemes.SystemKey);
+        ThemeGroups = VineThemes.All.GroupBy(t => t.Group)
+            .Select(g => new ThemeGroup(l[$"themeGroup.{g.Key}"],
+                g.Key == "Base" ? [system, .. g.Select(Swatch)] : g.Select(Swatch).ToList()))
+            .ToList();
     }
 
     private void SetProfile(EncodeProfile profile) => Set(() => _s.Profile = profile);
