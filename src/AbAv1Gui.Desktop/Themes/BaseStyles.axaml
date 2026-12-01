@@ -1,0 +1,132 @@
+<!-- Estilos base de las clases que decoran los temas (valores de VineOrb.Desktop/App.axaml, con los tamaños
+     de letra y rellenos en literal: AB-AV1 GUI no tiene escala de interfaz). Los temáticos los sobrescriben
+     desde ThematicStyles.axaml. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- VineCardSurfaceBrush/VineCardBorderBrush = VineCardBrush/VineBorderBrush salvo en los temáticos. -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource VineCardSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VineCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource VineRadiusMd}" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+
+  <Style Selector="Border.topbar">
+    <Setter Property="Background" Value="{DynamicResource VineCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="20,12" />
+  </Style>
+
+  <Style Selector="Border.statusbar">
+    <Setter Property="Background" Value="{DynamicResource VineCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="20,6" />
+  </Style>
+
+  <Style Selector="TextBlock.h2">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.sectionTitle">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
+    <Setter Property="Margin" Value="0,0,0,10" />
+  </Style>
+
+  <Style Selector="TextBlock.statLabel">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Opacity" Value="0.75" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.eyebrow">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Opacity" Value="0.6" />
+  </Style>
+
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource VinePrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource VineOnPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.small">
+    <Setter Property="Padding" Value="12,5" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+  <!-- Navegación lateral: misma estructura que el riel de Vine Orb (píldora, indicador, icono, etiqueta). -->
+  <Style Selector="Border.nav">
+    <Setter Property="Background" Value="{DynamicResource VineCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+    <Setter Property="Padding" Value="10,14" />
+  </Style>
+  <Style Selector="Button.navItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0,2" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.navItem /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Border.navPill">
+    <Setter Property="CornerRadius" Value="{DynamicResource VineRadiusMd}" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.navItem:pointerover Border.navPill">
+    <Setter Property="Background" Value="{DynamicResource VineHoverBrush}" />
+  </Style>
+  <Style Selector="Button.navItem.active Border.navPill">
+    <Setter Property="Background" Value="{DynamicResource VinePrimarySoftBrush}" />
+  </Style>
+  <Style Selector="Border.navIndicator">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Margin" Value="0,8" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="CornerRadius" Value="{DynamicResource VineRadiusIndicator}" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.navItem.active Border.navIndicator">
+    <Setter Property="Background" Value="{DynamicResource VinePrimaryBrush}" />
+  </Style>
+  <Style Selector="StackPanel.navPanel">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="10" />
+    <Setter Property="Margin" Value="14,9" />
+  </Style>
+  <Style Selector="Viewbox.navIconBox">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+  </Style>
+  <Style Selector="Path.navIcon">
+    <Setter Property="Stroke" Value="{DynamicResource VineTextBrush}" />
+    <Setter Property="StrokeThickness" Value="1.8" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+  </Style>
+  <Style Selector="Button.navItem.active Path.navIcon">
+    <Setter Property="Stroke" Value="{DynamicResource VinePrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.navLabel">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource VineTextBrush}" />
+  </Style>
+  <Style Selector="Button.navItem.active TextBlock.navLabel">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+</Styles>

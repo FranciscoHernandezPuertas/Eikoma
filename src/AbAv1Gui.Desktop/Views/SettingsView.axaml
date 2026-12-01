@@ -5,20 +5,6 @@
              x:Class="AbAv1Gui.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
   <UserControl.Styles>
-    <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource VineCardBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="18" />
-      <Setter Property="Margin" Value="0,0,0,14" />
-    </Style>
-    <Style Selector="TextBlock.h">
-      <Setter Property="FontSize" Value="17" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{DynamicResource VinePrimaryBrush}" />
-      <Setter Property="Margin" Value="0,0,0,10" />
-    </Style>
     <Style Selector="Grid.row">
       <Setter Property="Margin" Value="0,4" />
     </Style>
@@ -30,9 +16,9 @@
 
   <ScrollViewer>
     <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-      <Border Classes="card">
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
-          <TextBlock Classes="h" Text="{l:Tr settings.profile}" />
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.profile}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.encodeMode}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" MinWidth="260" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.decode}" VerticalAlignment="Center" />
@@ -60,9 +46,9 @@
         </StackPanel>
       </Border>
 
-      <Border Classes="card">
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
-          <TextBlock Classes="h" Text="{l:Tr settings.output}" />
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.output}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.template}" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1"><TextBox Text="{Binding OutputTemplate}" />
               <TextBlock Text="{l:Tr settings.templateHint}" Opacity="0.6" FontSize="12" Margin="0,2,0,0" /></StackPanel></Grid>
@@ -74,9 +60,9 @@
         </StackPanel>
       </Border>
 
-      <Border Classes="card">
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
-          <TextBlock Classes="h" Text="{l:Tr settings.system}" />
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.system}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.priority}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" MinWidth="200" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.threads}" VerticalAlignment="Center" />
@@ -90,9 +76,9 @@
         </StackPanel>
       </Border>
 
-      <Border Classes="card">
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
-          <TextBlock Classes="h" Text="{l:Tr settings.appearance}" />
+          <TextBlock Classes="sectionTitle" Text="{l:Tr settings.appearance}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.language}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="200" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.theme}" VerticalAlignment="Center" />

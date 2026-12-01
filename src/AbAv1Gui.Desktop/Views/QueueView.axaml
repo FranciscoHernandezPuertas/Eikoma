@@ -6,32 +6,24 @@
              x:Class="AbAv1Gui.Desktop.Views.QueueView"
              x:DataType="vm:QueueViewModel"
              DragDrop.AllowDrop="True">
-  <UserControl.Styles>
-    <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource VineCardBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VineBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="16" />
-    </Style>
-  </UserControl.Styles>
-
   <DockPanel>
     <!-- Barra de acciones -->
     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-      <Button Content="{l:Tr queue.addFiles}" Click="OnAddFiles" Margin="0,0,8,8" />
-      <Button Content="{l:Tr queue.addFolder}" Click="OnAddFolder" Margin="0,0,16,8" />
-      <Button Content="{l:Tr queue.start}" Command="{Binding StartCommand}" Classes="Flat Accent" Margin="0,0,8,8"
+      <Button Classes="small" Content="{l:Tr queue.addFiles}" Click="OnAddFiles" Margin="0,0,8,8" />
+      <Button Classes="small" Content="{l:Tr queue.addFolder}" Click="OnAddFolder" Margin="0,0,16,8" />
+      <Button Content="{l:Tr queue.start}" Command="{Binding StartCommand}" Classes="primary" Margin="0,0,8,8"
               IsVisible="{Binding !IsRunning}" />
-      <Button Content="{l:Tr queue.pauseAfter}" Command="{Binding PauseAfterCurrentCommand}" Margin="0,0,8,8"
+      <Button Classes="small" Content="{l:Tr queue.pauseAfter}" Command="{Binding PauseAfterCurrentCommand}" Margin="0,0,8,8"
               IsVisible="{Binding IsRunning}" />
-      <ToggleButton Content="{l:Tr queue.pauseNow}" IsChecked="{Binding IsHardPaused, Mode=OneWay}"
+      <ToggleButton Classes="small" Content="{l:Tr queue.pauseNow}" IsChecked="{Binding IsHardPaused, Mode=OneWay}"
                     Command="{Binding TogglePauseCommand}" Margin="0,0,8,8" IsVisible="{Binding IsRunning}" />
-      <Button Content="{l:Tr queue.stop}" Command="{Binding StopCommand}" Margin="0,0,16,8" IsVisible="{Binding IsRunning}" />
-      <Button Content="{l:Tr queue.retryFailed}" Command="{Binding RetryFailedCommand}" Margin="0,0,8,8" />
-      <Button Content="{l:Tr queue.clearFinished}" Command="{Binding ClearFinishedCommand}" Margin="0,0,16,8" />
-      <TextBlock Text="{l:Tr queue.postAction}" VerticalAlignment="Center" Margin="0,0,8,8" />
-      <ComboBox ItemsSource="{Binding PostActionChoices}" SelectedItem="{Binding SelectedPostAction}" MinWidth="150" Margin="0,0,0,8" />
+      <Button Classes="small" Content="{l:Tr queue.stop}" Command="{Binding StopCommand}" Margin="0,0,16,8" IsVisible="{Binding IsRunning}" />
+      <Button Classes="small" Content="{l:Tr queue.retryFailed}" Command="{Binding RetryFailedCommand}" Margin="0,0,8,8" />
+      <Button Classes="small" Content="{l:Tr queue.clearFinished}" Command="{Binding ClearFinishedCommand}" Margin="0,0,16,8" />
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+        <TextBlock Text="{l:Tr queue.postAction}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding PostActionChoices}" SelectedItem="{Binding SelectedPostAction}" MinWidth="150" />
+      </StackPanel>
     </WrapPanel>
 
     <!-- Cuenta atrás de la acción final -->
@@ -45,8 +37,8 @@
 
     <!-- En curso -->
     <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,12">
-      <Grid ColumnDefinitions="*,280" RowDefinitions="Auto,Auto,Auto,Auto">
-        <TextBlock Text="{l:Tr queue.current}" Opacity="0.6" />
+      <Grid ColumnDefinitions="*,280" RowDefinitions="Auto,Auto,Auto">
+        <TextBlock Classes="eyebrow" Text="{l:Tr queue.current}" />
         <TextBlock Grid.Row="1" Text="{Binding CurrentName, FallbackValue=''}" FontSize="17" FontWeight="SemiBold"
                    TextTrimming="CharacterEllipsis" Margin="0,4,12,0" />
         <StackPanel Grid.Row="2" Spacing="6" Margin="0,8,12,0">
@@ -61,7 +53,6 @@
           <TextBlock Text="{Binding TargetText}" Opacity="0.6" HorizontalAlignment="Right" />
           <c:CrfVmafChart Points="{Binding ChartPoints}" Target="{Binding TargetVmaf}" AxisLabel="{Binding ChartAxis}" Height="130" />
         </StackPanel>
-        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding TotalText}" Margin="0,10,0,0" FontWeight="SemiBold" />
       </Grid>
     </Border>
 

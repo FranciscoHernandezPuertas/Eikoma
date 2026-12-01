@@ -1,53 +1,557 @@
 <sukiUi:SukiWindow xmlns="https://github.com/avaloniaui"
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:sukiUi="clr-namespace:SukiUI.Controls;assembly=SukiUI"
-                   xmlns:l="using:AbAv1Gui.Desktop.Services"
                    xmlns:vm="using:AbAv1Gui.Desktop.ViewModels"
                    xmlns:views="using:AbAv1Gui.Desktop.Views"
+                   xmlns:controls="using:AbAv1Gui.Desktop.Controls"
                    x:Class="AbAv1Gui.Desktop.Views.MainWindow"
                    x:DataType="vm:ShellViewModel"
                    Title="AB-AV1 GUI" Icon="avares://AbAv1Gui/icon.ico"
                    Width="1120" Height="780" MinWidth="760" MinHeight="540"
                    Background="{DynamicResource VineWindowBackgroundBrush}">
-  <Grid ColumnDefinitions="210,*">
-    <!-- Barra lateral -->
-    <Border Grid.Column="0" Background="{DynamicResource VineCardBrush}"
-            BorderBrush="{DynamicResource VineBorderBrush}" BorderThickness="0,0,1,0">
-      <DockPanel Margin="12,16">
-        <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="6,0,0,18">
-          <TextBlock Text="AB-AV1" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource VinePrimaryBrush}" />
-          <TextBlock Text="GUI 2.0" Opacity="0.6" />
-        </StackPanel>
-        <ListBox SelectedIndex="{Binding PageIndex}" Background="Transparent">
-          <ListBoxItem>
-            <TextBlock Text="{l:Tr nav.queue}" FontSize="15" />
-          </ListBoxItem>
-          <ListBoxItem>
-            <TextBlock Text="{l:Tr nav.settings}" FontSize="15" />
-          </ListBoxItem>
-        </ListBox>
-      </DockPanel>
-    </Border>
+  <Panel>
+    <!-- Capas de fondo de los temáticos: copia literal de VineOrb.Desktop/Views/MainWindow.axaml
+         (líneas 193-670). Ocultas por defecto; las muestran las clases que ThemeService pone en la
+         ventana. Sin hit testing. -->
+      <!-- Phantom: banda carmesí diagonal (Sutil) y, en Expresivo, rayos desde la
+           esquina, filo de tinta y papel y trama de semitono (paridad con el fondo de
+           css/temas.css). Solo vectores, sin hit testing; lo muestran las clases
+           phantom y phantom-expressive que ThemeService pone en la ventana. -->
+      <Border Classes="phantomDots" Background="{DynamicResource VinePhantomDotsBrush}" IsHitTestVisible="False" />
+      <Viewbox Classes="phantomLayer" Stretch="Fill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="100" Height="100">
+          <Path Fill="{DynamicResource VinePhantomRayBrush}"
+                Data="M92,6 L312,6 L311,25 Z M92,6 L306,55 L301,74 Z M92,6 L290,102 L281,119 Z M92,6 L263,144 L250,159 Z M92,6 L227,179 L212,191 Z M92,6 L185,205 L167,213 Z M92,6 L138,221 L119,224 Z M92,6 L88,226 L69,225 Z M92,6 L39,219 L20,214 Z M92,6 L-8,202 L-25,193 Z M92,6 L-49,175 L-64,162 Z M92,6 L-84,138 L-95,123 Z M92,6 L-109,95 L-116,78 Z M92,6 L-124,48 L-127,29 Z M92,6 L-128,-2 L-126,-21 Z M92,6 L-121,-51 L-115,-69 Z M92,6 L-102,-97 L-93,-114 Z M92,6 L-74,-138 L-61,-152 Z M92,6 L-37,-172 L-21,-183 Z M92,6 L6,-197 L24,-203 Z M92,6 L54,-211 L73,-213 Z M92,6 L104,-214 L123,-212 Z M92,6 L153,-205 L171,-199 Z M92,6 L199,-186 L215,-176 Z M92,6 L239,-157 L253,-144 Z M92,6 L272,-120 L283,-104 Z M92,6 L296,-76 L302,-58 Z M92,6 L309,-28 L311,-9 Z" />
+          <Path Fill="{DynamicResource VinePhantomSlabBrush}" Data="M60,0 L76,0 L42,100 L26,100 Z" />
+          <Path Fill="{DynamicResource VinePhantomInkLineBrush}" Data="M76,0 L77.6,0 L43.6,100 L42,100 Z" />
+          <Path Fill="{DynamicResource VinePhantomStripeBrush}" Data="M77.6,0 L79.4,0 L45.4,100 L43.6,100 Z" />
+        </Canvas>
+      </Viewbox>
 
-    <!-- Contenido -->
-    <DockPanel Grid.Column="1">
-      <Border DockPanel.Dock="Top" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
-              Background="{DynamicResource VinePrimarySoftBrush}" Padding="16,10">
+      <!-- Blue Hour: luz que baja desde la superficie, banda de agua translúcida y
+           arcos incompletos (burbujas y reflejos). Vectores estáticos sin hit testing;
+           los muestra la clase blue-hour y en OLED sus pinceles son transparentes. -->
+      <Border Classes="blueHourGlow" Background="{DynamicResource VineBlueHourGlowBrush}" IsHitTestVisible="False" />
+      <Viewbox Classes="blueHourLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineBlueHourBandBrush}" Data="M0,60 C40,55 90,66 160,58 L160,68 C95,76 45,65 0,71 Z" />
+          <Path Stroke="{DynamicResource VineBlueHourLineBrush}" StrokeThickness="0.3" Data="M118,100 A46,46 0 0 1 160,54" />
+          <Path Stroke="{DynamicResource VineBlueHourLineBrush}" StrokeThickness="0.2" Data="M100,100 A62,62 0 0 1 160,38" />
+          <Path Stroke="{DynamicResource VineBlueHourBubbleBrush}" StrokeThickness="0.3" Data="M143.5,80 A2.5,2.5 0 1 1 144,82.4" />
+          <Path Stroke="{DynamicResource VineBlueHourBubbleBrush}" StrokeThickness="0.25" Data="M135,88 A1.4,1.4 0 1 1 135.3,89.3" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Signal Mist: bancos de niebla salvia y líneas de barrido de pantalla. Vectores y
+           pinceles estáticos sin hit testing; los muestra la clase signal-mist y en OLED
+           sus pinceles son transparentes. -->
+      <Border Classes="signalFogFloor" Background="{DynamicResource VineSignalFogFloorBrush}" IsHitTestVisible="False" />
+      <Viewbox Classes="signalFog" Stretch="Fill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="100" Height="100">
+          <Ellipse Canvas.Left="-8" Canvas.Top="66" Width="60" Height="26" Fill="{DynamicResource VineSignalFogBrush}">
+            <Ellipse.Effect><BlurEffect Radius="18" /></Ellipse.Effect>
+          </Ellipse>
+          <Ellipse Canvas.Left="44" Canvas.Top="78" Width="56" Height="22" Fill="{DynamicResource VineSignalFogBrush}">
+            <Ellipse.Effect><BlurEffect Radius="18" /></Ellipse.Effect>
+          </Ellipse>
+          <Ellipse Canvas.Left="28" Canvas.Top="54" Width="40" Height="14" Fill="{DynamicResource VineSignalFogLightBrush}">
+            <Ellipse.Effect><BlurEffect Radius="14" /></Ellipse.Effect>
+          </Ellipse>
+        </Canvas>
+      </Viewbox>
+      <Border Classes="signalScan" Background="{DynamicResource VineSignalScanBrush}" IsHitTestVisible="False" />
+
+      <!-- Astral Atlas: constelación propia con estrella de cuatro puntas arriba a la derecha.
+           Vectores estáticos sin hit testing; los muestra la clase astral-atlas. -->
+      <Viewbox Classes="atlasLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineAtlasLineBrush}" StrokeThickness="0.25" Data="M98,14 L116,8 L130,19 L146,12 L156,26 M130,19 L134,36 L150,44" />
+          <Path Stroke="{DynamicResource VineAtlasLineBrush}" StrokeThickness="0.2" StrokeDashArray="1,3" Data="M126,48 A22,22 0 1 1 152,30" />
+          <Path Fill="{DynamicResource VineAtlasLineBrush}" Data="M98,13.4 A0.6,0.6 0 1 1 98,14.6 A0.6,0.6 0 1 1 98,13.4 Z M116,7.5 A0.5,0.5 0 1 1 116,8.5 A0.5,0.5 0 1 1 116,7.5 Z M146,11.4 A0.6,0.6 0 1 1 146,12.6 A0.6,0.6 0 1 1 146,11.4 Z M134,35.4 A0.6,0.6 0 1 1 134,36.6 A0.6,0.6 0 1 1 134,35.4 Z M150,43.3 A0.7,0.7 0 1 1 150,44.7 A0.7,0.7 0 1 1 150,43.3 Z" />
+          <Path Fill="{DynamicResource VineAtlasStarBrush}" Data="M130,16 L130.7,18.3 L133,19 L130.7,19.7 L130,22 L129.3,19.7 L127,19 L129.3,18.3 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Wilds: curvas de nivel en dos esquinas, muy discretas. Sin hit testing. -->
+      <Viewbox Classes="wildsLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineWildsContourBrush}" StrokeThickness="0.25"
+                Data="M100,100 C110,80 140,72 160,74 M112,100 C120,86 142,80 160,82 M124,100 C130,92 146,88 160,90 M88,100 C100,72 136,62 160,64" />
+          <Path Stroke="{DynamicResource VineWildsContourBrush}" StrokeThickness="0.2"
+                Data="M0,22 C14,24 30,14 34,0 M0,14 C10,15 20,8 22,0 M0,30 C18,33 40,20 46,0" />
+          <Path Stroke="{DynamicResource VineWildsNodeBrush}" StrokeThickness="0.3" Data="M144,70.5 A1.6,1.6 0 1 1 144,73.7 A1.6,1.6 0 1 1 144,70.5 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Skyward: islas poligonales suspendidas unidas por trazos discontinuos. Sin hit testing. -->
+      <Viewbox Classes="skywardLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineSkywardIslandBrush}" Stroke="{DynamicResource VineSkywardLineBrush}" StrokeThickness="0.25"
+                Data="M102,11 L122,8 L138,12 L131,17 L112,18 Z M112,18 L118,24 L126,17 M19,24 L35,22 L48,25 L42,28 L26,29 Z M26,29 L31,34 L38,28 M69,6 L80,5 L89,7 L84,10 L74,10 Z" />
+          <Path Stroke="{DynamicResource VineSkywardLineBrush}" StrokeThickness="0.2" StrokeDashArray="1,2.5" Data="M48,25 L69,10 M89,7 L102,11" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Frontier: curvas de nivel abajo a la derecha y ruta discontinua con balizas en rombo. Sin hit testing. -->
+      <Viewbox Classes="frontierLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25"
+                Data="M96,100 C104,80 130,70 160,56 M108,100 C116,86 138,78 160,70 M121,100 C128,92 144,87 160,83" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" StrokeDashArray="1,3" Data="M92,30 L106,21 L123,24 L135,12 L152,8" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25"
+                Data="M106,19.8 L107.2,21 L106,22.2 L104.8,21 Z M123,22.8 L124.2,24 L123,25.2 L121.8,24 Z M133.2,12 A1.8,1.8 0 1 1 136.8,12 A1.8,1.8 0 1 1 133.2,12 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M135,11 L136,12 L135,13 L134,12 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Wayfarer: órbitas parciales en la esquina superior derecha con dos cuerpos de bronce. Sin hit testing. -->
+      <Viewbox Classes="wayfarerLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M160,40 A40,40 0 0 1 120,0 M160,18 A18,18 0 0 1 142,0" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" StrokeDashArray="1,3" Data="M160,29 A29,29 0 0 1 131,0" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}"
+                Data="M139.5,19.8 A0.7,0.7 0 1 1 139.5,21.2 A0.7,0.7 0 1 1 139.5,19.8 Z M143.1,35.7 A0.55,0.55 0 1 1 143.1,36.8 A0.55,0.55 0 1 1 143.1,35.7 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Verdict: dos franjas diagonales (lima ancha y magenta fina). Sin hit testing. -->
+      <Viewbox Classes="verdictLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M110,0 L128,0 L94,100 L76,100 Z" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M133,0 L135,0 L101,100 L99,100 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Neon Circuit: pistas de circuito abajo a la derecha y mira de HUD arriba. Sin hit testing. -->
+      <Viewbox Classes="neonLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M92,94 H116 L122,88 H140 L146,82 H160 M106,100 V96 L111,91 H130 L136,85 H150 L156,79 H160" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M115.4,93.4 h1.2 v1.2 h-1.2 Z M139.4,87.4 h1.2 v1.2 h-1.2 Z M129.4,90.4 h1.2 v1.2 h-1.2 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M121,8 H118 V11 M149,8 H152 V11 M121,30 H118 V27 M149,30 H152 V27 M135,16 V22 M132,19 H138" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" StrokeDashArray="1,3" Data="M92,12 H112 M92,14 H104" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M92,17 h7 v0.8 h-7 Z M100,17 h1.6 v0.8 h-1.6 Z M102.4,17 h0.8 v0.8 h-0.8 Z M145.4,81.4 h1.2 v1.2 h-1.2 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Voxel Grove: estratos de terreno en escalones (hierba sobre tierra) y nubes de rectángulos. Sin hit testing. -->
+      <Viewbox Classes="voxelLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M64,100 V92 H80 V88 H96 V84 H116 V88 H130 V80 H146 V76 H160 V100 Z" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M64,100 V95 H80 V91 H96 V87 H116 V91 H130 V83 H146 V79 H160 V100 Z" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M100,8 H116 V11 H121 V14 H95 V11 H100 Z M132,18 H143 V20.5 H150 V23 H127 V20.5 H132 Z M66,12 H74 V14 H80 V16 H62 V14 H66 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Harvest: dos colinas con surcos abajo y una valla de estacas arriba. Sin hit testing. -->
+      <Viewbox Classes="harvestLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M0,100 V84 C24,72 52,72 84,81 S136,90 160,77 V100 Z" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M0,100 V92 C30,83 64,85 98,91 S142,95 160,88 V100 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.3" StrokeDashArray="1,3" Data="M10,96 C40,90 70,91 96,96 M108,95 C126,97 144,95 158,92" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.6" Data="M118,8 V17 M128,7 V17 M138,8 V17 M148,7 V17" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.4" Data="M115,11 H151 M115,14.5 H151" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Deep Sky: órbitas arriba a la derecha con dos cuerpos y puntos estelares estáticos. Sin hit testing. -->
+      <Viewbox Classes="deepSkyLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M112,0 A34,20 0 0 0 160,17 M84,0 A62,36 0 0 0 160,33" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" StrokeDashArray="1,3" Data="M98,0 A48,28 0 0 0 160,25" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M144.6,3 H147.4 M146,1.6 V4.4 M99.9,24 A1.1,1.1 0 1 1 102.1,24 A1.1,1.1 0 1 1 99.9,24 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M122.9,14.6 A1.1,1.1 0 1 1 125.1,14.6 A1.1,1.1 0 1 1 122.9,14.6 Z M107.4,12 A0.6,0.6 0 1 1 108.6,12 A0.6,0.6 0 1 1 107.4,12 Z" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M11.7,14 A0.3,0.3 0 1 1 12.3,14 A0.3,0.3 0 1 1 11.7,14 Z M37.7,6 A0.3,0.3 0 1 1 38.3,6 A0.3,0.3 0 1 1 37.7,6 Z M60.7,22 A0.3,0.3 0 1 1 61.3,22 A0.3,0.3 0 1 1 60.7,22 Z M25.7,40 A0.3,0.3 0 1 1 26.3,40 A0.3,0.3 0 1 1 25.7,40 Z M73.7,9 A0.3,0.3 0 1 1 74.3,9 A0.3,0.3 0 1 1 73.7,9 Z M7.7,62 A0.3,0.3 0 1 1 8.3,62 A0.3,0.3 0 1 1 7.7,62 Z M51.7,70 A0.3,0.3 0 1 1 52.3,70 A0.3,0.3 0 1 1 51.7,70 Z M89.7,48 A0.3,0.3 0 1 1 90.3,48 A0.3,0.3 0 1 1 89.7,48 Z M139.7,60 A0.3,0.3 0 1 1 140.3,60 A0.3,0.3 0 1 1 139.7,60 Z M117.7,82 A0.3,0.3 0 1 1 118.3,82 A0.3,0.3 0 1 1 117.7,82 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Checkpoint: ficha con renglones y casillas arriba a la derecha y un sello abstracto (aro y recuadro sin texto). Sin hit testing. -->
+      <Viewbox Classes="checkpointLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.3" Data="M104,6 H154 V40 H104 Z M104,4.5 V6 M154,4.5 V6 M104,40 V41.5 M154,40 V41.5" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.5" Data="M104,12 H154" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M107,8 H109 V10 H107 Z M110.5,8 H112.5 V10 H110.5 Z M114,8 H116 V10 H114 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" StrokeDashArray="1,3" Data="M107,18 H130 M107,23 H130 M107,28 H124 M107,33 H130" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.6" Data="M135.5,26 A6.5,6.5 0 1 1 148.5,26 A6.5,6.5 0 1 1 135.5,26 Z M137.5,24.4 H146.5 V27.6 H137.5 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.2" Data="M136.8,26 A5.2,5.2 0 1 1 147.2,26 A5.2,5.2 0 1 1 136.8,26 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Aetherline: corriente de líneas con nodos abajo a la izquierda y anillos incompletos arriba a la derecha. Sin hit testing. -->
+      <Viewbox Classes="aetherLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.3" Data="M0,90 C20,74 36,92 56,80 S90,62 112,70" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M0,95 C22,80 38,97 58,85 S92,68 114,76" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" StrokeDashArray="1,4" Data="M0,85 C18,69 34,86 54,74 S88,56 110,64" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M55.3,80 A0.7,0.7 0 1 1 56.7,80 A0.7,0.7 0 1 1 55.3,80 Z M25.5,83.5 A0.5,0.5 0 1 1 26.5,83.5 A0.5,0.5 0 1 1 25.5,83.5 Z M91.5,66.5 A0.5,0.5 0 1 1 92.5,66.5 A0.5,0.5 0 1 1 91.5,66.5 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.3" Data="M126,10 A18,18 0 1 0 157,14 M134,16 A10.5,10.5 0 1 1 137,31" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.3" StrokeDashArray="0.6,3" Data="M118,5 A28,28 0 0 0 125,46" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M125.3,10 A0.7,0.7 0 1 1 126.7,10 A0.7,0.7 0 1 1 125.3,10 Z" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M156.4,14 A0.6,0.6 0 1 1 157.6,14 A0.6,0.6 0 1 1 156.4,14 Z M57.4,85 A0.6,0.6 0 1 1 58.6,85 A0.6,0.6 0 1 1 57.4,85 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Inkwind: horizonte de bloques de tinta de canto duro con disco bermellón y tres trazos de viento arriba. Sin hit testing. -->
+      <Viewbox Classes="inkwindLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M129,50 A7,7 0 1 1 143,50 A7,7 0 1 1 129,50 Z" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M70,100 L98,74 L106,81 L126,57 L141,78 L152,69 L160,76 V100 Z" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M20,96 L84,93.5 L160,95.5 V97 L84,95.5 L20,97.5 Z" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M92,14 L150,10.5 L154.5,11.5 L149,13 L92,15.5 Z M108,21.5 L146,19.5 L149.5,20.3 L145.5,21.5 L108,23 Z M120,28 L143,26.8 L145,27.4 L142.5,28.2 L120,29 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Pelagic: líneas de batimetría abajo, arcos parciales de sonar arriba a la derecha y escala de profundidad sin cifras. Sin hit testing. -->
+      <Viewbox Classes="pelagicLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.3" Data="M0,92 C22,78 40,90 62,81 S102,64 126,75 S150,82 160,70" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M0,97 C24,84 42,95 64,86 S104,70 128,81 S152,87 160,76" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M36,100 C46,92 56,97 66,92 S90,80 104,87 S128,95 140,88" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.45" Data="M128,12 A14,14 0 0 1 152,18" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M123,12 A20,20 0 0 1 158,21 M140,20 V17 M138.5,18.5 H141.5" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" StrokeDashArray="1,3" Data="M118,13 A26,26 0 0 1 128,4" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M100,6 V30 M100,6 H102.5 M100,12 H101.6 M100,18 H102.5 M100,24 H101.6 M100,30 H102.5" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M151.2,18 A0.8,0.8 0 1 1 152.8,18 A0.8,0.8 0 1 1 151.2,18 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Hearthlight: guirnalda con luces estáticas, estrella y copo arriba a la derecha; abetos de chevrones y escarcha abajo. Sin hit testing. -->
+      <Viewbox Classes="hearthLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.3" Opacity="0.6" Data="M84,0 C97,11 113,11 122,3 C132,11 148,11 160,1.5" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.25" Data="M84,1 C97,12 113,12 122,4 C132,12 148,12 160,2.5" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M89.5,5.6 A0.6,0.6 0 1 1 90.7,5.6 A0.6,0.6 0 1 1 89.5,5.6 Z M105.5,8.9 A0.6,0.6 0 1 1 106.7,8.9 A0.6,0.6 0 1 1 105.5,8.9 Z M126.4,6.5 A0.6,0.6 0 1 1 127.6,6.5 A0.6,0.6 0 1 1 126.4,6.5 Z M142.4,9 A0.6,0.6 0 1 1 143.6,9 A0.6,0.6 0 1 1 142.4,9 Z" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M97.5,8.3 A0.5,0.5 0 1 1 98.5,8.3 A0.5,0.5 0 1 1 97.5,8.3 Z M113.5,7.2 A0.5,0.5 0 1 1 114.5,7.2 A0.5,0.5 0 1 1 113.5,7.2 Z M134.5,8.6 A0.5,0.5 0 1 1 135.5,8.6 A0.5,0.5 0 1 1 134.5,8.6 Z M150.5,7.2 A0.5,0.5 0 1 1 151.5,7.2 A0.5,0.5 0 1 1 150.5,7.2 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.7" Data="M116,18.6 L116.6,20.4 L118.4,21 L116.6,21.6 L116,23.4 L115.4,21.6 L113.6,21 L115.4,20.4 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M141,22.5 V31.5 M137.1,24.75 L144.9,29.25 M137.1,29.25 L144.9,24.75 M141,24 L140,23 M141,24 L142,23 M141,30 L140,31 M141,30 L142,31" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.25" Opacity="0.45" Data="M138,100 V84 M133,89.8 L138,84 L143,89.8 M131.8,94.4 L138,88.2 L144.2,94.4 M130.6,99 L138,91.6 L145.4,99 M151,100 V89 M147.5,92.8 L151,89 L154.5,92.8 M146.5,96.6 L151,92.2 L155.5,96.6 M124,100 V92 M121.4,95 L124,92 L126.6,95 M120.4,98.2 L124,94.8 L127.6,98.2" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M0,99.2 C27,97.6 54,99.8 80,98.9 S134,97.2 160,98.6" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Lantern Hollow: luna creciente, rama y un murciélago abstracto arriba; colinas de papel recortado, árbol desnudo y farol abajo. Sin hit testing. -->
+      <Viewbox Classes="lanternLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.2" Data="M130,15 A10,10 0 1 1 150,15 A10,10 0 1 1 130,15 Z" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M140,8 A7,7 0 1 0 144.8,20.2 A5.8,5.8 0 1 1 140,8 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorFillBrush}" StrokeThickness="0.4" StrokeLineCap="Round" Data="M160,32 C153.6,31.4 148.8,33.6 144,36.8 M150.4,34 C149.4,32 149.8,30.4 150.7,29.1 M146.6,35.9 C145,36.2 143.7,35.9 142.4,35" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M121,20.5 L122.4,19.7 L123,20.2 L123.6,19.7 L125,20.5 L124.1,20.7 L123,21.4 L121.9,20.7 Z" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M112,9.4 A0.25,0.25 0 1 1 112.5,9.4 A0.25,0.25 0 1 1 112,9.4 Z M125,5.2 A0.2,0.2 0 1 1 125.4,5.2 A0.2,0.2 0 1 1 125,5.2 Z M153.6,6.3 A0.2,0.2 0 1 1 154,6.3 A0.2,0.2 0 1 1 153.6,6.3 Z" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Opacity="0.6" Data="M0,100 V77 C24,70 44,74 68,68 S116,58 140,65 S156,70 160,68 V100 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorFillBrush}" StrokeThickness="0.45" StrokeLineCap="Round" Data="M124,68 V54 M124,59 L120,55 M124,61 L127.5,56.5 M124,64 L126.8,62.4" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M0,100 V88 C34,83 64,89 102,84 S146,85 160,83 V100 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.25" Data="M37.5,73 A4.5,4.5 0 1 1 46.5,73 A4.5,4.5 0 1 1 37.5,73 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M40.4,70.6 H43.6 V75.6 H40.4 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.4" StrokeLineCap="Round" Data="M41,69.6 H43" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Monochrome Relay: rejilla de módulos con tres bloques de tinta, una chispa ocre y una regla de puntos arriba a la derecha. Sin hit testing. -->
+      <Viewbox Classes="relayLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M96,6 H154 M96,13.5 H154 M96,21 H154 M96,28.5 H154 M96,6 V28.5 M107.6,6 V28.5 M119.2,6 V28.5 M130.8,6 V28.5 M142.4,6 V28.5 M154,6 V28.5" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M108.2,6.6 H118.6 V12.9 H108.2 Z M131.4,14.1 H141.8 V20.4 H131.4 Z M119.8,21.6 H124 V27.9 H119.8 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M143,21.6 H146.2 V24.8 H143 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.35" StrokeDashArray="0.4,2.6" StrokeLineCap="Round" Data="M96,33.5 H154" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Visor Protocol: retícula de calibración estática (arcos parciales, marcas y cruz) arriba a la derecha con un punto ámbar central. Sin hit testing. -->
+      <Viewbox Classes="visorLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.35" Data="M119.7,9.6 A14.4,14.4 0 0 1 136.3,9.6 M119.7,38.4 A14.4,14.4 0 0 0 136.3,38.4 M113.6,15.7 A14.4,14.4 0 0 0 113.6,32.3 M142.4,15.7 A14.4,14.4 0 0 1 142.4,32.3" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M128,15.4 A8.6,8.6 0 1 1 127.99,15.4 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M128,17.3 V20.5 M128,27.5 V30.7 M121.3,24 H124.5 M131.5,24 H134.7 M102.4,24 H115.2 M140.8,24 H153.6 M102.4,23.4 V24.6 M105.6,23.6 V24.4 M108.8,23.6 V24.4 M112,23.4 V24.6 M144,23.4 V24.6 M147.2,23.6 V24.4 M150.4,23.6 V24.4 M153.6,23.4 V24.6" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M127.4,23.4 H128.6 V24.6 H127.4 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Threshold: tres planos de hormigón superpuestos arriba a la derecha con un único filete rojo. Sin hit testing. -->
+      <Viewbox Classes="thresholdLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M102.4,0 H134.4 V35.2 H102.4 Z" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Data="M121.6,6.4 H160 V30.4 H121.6 Z" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Opacity="0.7" Data="M112,24 H139.2 V48 H112 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M121.6,6.4 H122.3 V30.4 H121.6 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Strandline: red de nodos con enlaces rectos arriba a la derecha; un nodo ámbar y un anillo de destino. Sin hit testing. -->
+      <Viewbox Classes="strandLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M96,33.6 L110.4,19.2 L126.4,25.6 L140.8,11.2 L153.6,17.6 M110.4,19.2 L115.2,6.4 M126.4,25.6 L134.4,40 M140.8,11.2 L150.4,4.8" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" StrokeDashArray="0.6,2" Data="M96,33.6 L126.4,25.6" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M95.4,33.6 A0.6,0.6 0 1 1 96.6,33.6 A0.6,0.6 0 1 1 95.4,33.6 Z M109.8,19.2 A0.6,0.6 0 1 1 111,19.2 A0.6,0.6 0 1 1 109.8,19.2 Z M114.7,6.4 A0.5,0.5 0 1 1 115.7,6.4 A0.5,0.5 0 1 1 114.7,6.4 Z M133.9,40 A0.5,0.5 0 1 1 134.9,40 A0.5,0.5 0 1 1 133.9,40 Z M153,17.6 A0.6,0.6 0 1 1 154.2,17.6 A0.6,0.6 0 1 1 153,17.6 Z M149.9,4.8 A0.5,0.5 0 1 1 150.9,4.8 A0.5,0.5 0 1 1 149.9,4.8 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M125.6,25.6 A0.8,0.8 0 1 1 127.2,25.6 A0.8,0.8 0 1 1 125.6,25.6 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.3" Data="M139.8,11.2 A1,1 0 1 1 141.8,11.2 A1,1 0 1 1 139.8,11.2 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Moonwell: medialuna de dos círculos con un anillo fino y otro punteado arriba a la derecha y tres puntos de luz. Sin hit testing. -->
+      <Viewbox Classes="moonwellLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.35" Data="M137.6,8 A12.8,12.8 0 1 0 137.6,33.6 A10.2,10.2 0 1 1 137.6,8 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.2" Data="M137.6,8 A12.8,12.8 0 1 0 137.6,33.6 A10.2,10.2 0 1 1 137.6,8 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M117.76,20.8 A16.64,16.64 0 1 1 151.04,20.8 A16.64,16.64 0 1 1 117.76,20.8 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.2" StrokeDashArray="0.2,1.4" Data="M116.48,20.8 A17.92,17.92 0 1 1 152.32,20.8 A17.92,17.92 0 1 1 116.48,20.8 Z" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M111.8,9.6 A0.25,0.25 0 1 1 112.3,9.6 A0.25,0.25 0 1 1 111.8,9.6 Z M118.2,36.8 A0.2,0.2 0 1 1 118.6,36.8 A0.2,0.2 0 1 1 118.2,36.8 Z M153.4,6.4 A0.2,0.2 0 1 1 153.8,6.4 A0.2,0.2 0 1 1 153.4,6.4 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Scarlet Silk: arco gótico abstracto de bajo contraste y tres hilos verticales con nudos en rombo arriba a la derecha. Sin hit testing. -->
+      <Viewbox Classes="silkLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.25" Data="M115.2,48 V24 Q115.2,9.6 131.2,1.6 Q147.2,9.6 147.2,24 V48" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.2" Data="M153.6,0 V27.5 M102.4,0 V17.3 M157.6,0 V9.6" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M153.6,27.5 L154.2,28.5 L153.6,29.5 L153,28.5 Z M102.4,17.3 L103,18.3 L102.4,19.3 L101.8,18.3 Z M157.6,9.6 L158.1,10.4 L157.6,11.2 L157.1,10.4 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Test Chamber: cuatro paneles con juntas y dos placas de color separadas (naranja y azul) arriba a la derecha. Sin hit testing. -->
+      <Viewbox Classes="chamberLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M108.8,4.8 H131.2 V24 H108.8 Z M132.8,4.8 H155.2 V24 H132.8 Z M108.8,25.6 H131.2 V41.6 H108.8 Z M132.8,25.6 H155.2 V41.6 H132.8 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M112,35.2 H120 V37.1 H112 Z" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M122.2,35.2 H130.2 V37.1 H122.2 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Bathysphere: abanico de rayos déco con arco y doble línea de remates escalonados arriba a la derecha. Sin hit testing. -->
+      <Viewbox Classes="bathyLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.2" Opacity="0.5" Data="M131.2,35.2 L112,35.2 M131.2,35.2 L114.6,25.6 M131.2,35.2 L121.6,18.6 M131.2,35.2 L131.2,16 M131.2,35.2 L140.8,18.6 M131.2,35.2 L147.8,25.6 M131.2,35.2 L150.4,35.2" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.2" Opacity="0.5" Data="M115.2,35.2 A16,16 0 0 1 147.2,35.2" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.2" Opacity="0.7" Data="M110.4,36.8 H152 M110.4,37.8 H152 M110.4,36.8 V39.4 H113 V41.9 M152,36.8 V39.4 H149.4 V41.9" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.5" Data="M128,35.2 A3.2,3.2 0 0 1 134.4,35.2 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Wasteland Terminal: marco de pantalla redondeado con barras de datos abstractas, cursor estático y regla discontinua ámbar. Sin hit testing. -->
+      <Viewbox Classes="wasteLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M109.1,4.8 H150.1 A3.5,3.5 0 0 1 153.6,8.3 V31.7 A3.5,3.5 0 0 1 150.1,35.2 H109.1 A3.5,3.5 0 0 1 105.6,31.7 V8.3 A3.5,3.5 0 0 1 109.1,4.8 Z" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M110.4,10.2 H134.4 V11.5 H110.4 Z M110.4,13.8 H125.8 V15.1 H110.4 Z M110.4,17.3 H139.2 V18.6 H110.4 Z M110.4,20.8 H120.6 V22.1 H110.4 Z M110.4,24.3 H129.6 V25.6 H110.4 Z M131.2,24 H133.1 V26.2 H131.2 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorFillBrush}" StrokeThickness="0.25" StrokeDashArray="4,4" Data="M110.4,29.8 H148.8" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Atlas Drift: meridianos curvos, constelación de puntos y un marcador carmín en rombo arriba a la derecha, sin cifras. Sin hit testing. -->
+      <Viewbox Classes="driftLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M102.4,41.6 Q131.2,19.2 160,32 M99.2,32 Q128,9.6 160,20.8 M105.6,48 Q134.4,30.4 160,43.2" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" StrokeDashArray="2,5" Data="M121.6,0 Q115.2,24 124.8,48 M140.8,0 Q136,24 144,48" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.2" Data="M112,11.2 L119.4,7 L128,13.1 L135.4,9.3" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M111.6,11.2 A0.4,0.4 0 1 1 112.4,11.2 A0.4,0.4 0 1 1 111.6,11.2 Z M119.1,7 A0.3,0.3 0 1 1 119.7,7 A0.3,0.3 0 1 1 119.1,7 Z M127.6,13.1 A0.4,0.4 0 1 1 128.4,13.1 A0.4,0.4 0 1 1 127.6,13.1 Z M135.1,9.3 A0.3,0.3 0 1 1 135.7,9.3 A0.3,0.3 0 1 1 135.1,9.3 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.3" Data="M147.2,16.3 L148.5,17.6 L147.2,18.9 L145.9,17.6 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Regalia Manuscript: marco de filigrana mínima con una inicial abstracta (rombo y trazos, sin letra) y filete con tramo de oro. Sin hit testing. -->
+      <Viewbox Classes="regaliaLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.25" Data="M124.8,4.8 H150.4 V30.4 H124.8 Z M124.8,4.8 Q128,4.8 128,8 M150.4,30.4 Q147.2,30.4 147.2,27.2" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.15" Data="M126.4,6.4 H148.8 V28.8 H126.4 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.35" Data="M137.6,9.9 L144,17.6 L137.6,25.3 L131.2,17.6 Z M134.7,17.6 H140.5 M137.6,12.8 V22.4" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M102.4,35.2 H153.6" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M144,34.2 H153.6 V36.1 H144 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Island Ledger: tres tarjetas de papel redondeadas superpuestas (cielo, melocotón y verde isla) con renglones, sin objetos. Sin hit testing. -->
+      <Viewbox Classes="islandLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Rectangle Canvas.Left="115.2" Canvas.Top="9.6" Width="24" Height="17.6" RadiusX="2.9" RadiusY="2.9" Fill="{DynamicResource VineTxDecorSoftBrush}" />
+          <Rectangle Canvas.Left="126.4" Canvas.Top="12.8" Width="24" Height="17.6" RadiusX="2.9" RadiusY="2.9" Fill="{DynamicResource VineTxDecorFillBrush}" />
+          <Rectangle Canvas.Left="120" Canvas.Top="17.6" Width="24" Height="17.6" RadiusX="2.9" RadiusY="2.9" Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.4" />
+          <Rectangle Canvas.Left="123.2" Canvas.Top="21.8" Width="12.8" Height="1.3" RadiusX="0.6" RadiusY="0.6" Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.5" />
+          <Rectangle Canvas.Left="123.2" Canvas.Top="25" Width="8.6" Height="1.3" RadiusX="0.6" RadiusY="0.6" Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.5" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Dunwall Ledger: guilloché de cuatro líneas onduladas, filete de cobre con microángulo y trama de grabado en diagonal. Sin hit testing. -->
+      <Viewbox Classes="dunwallLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.15" Data="M102.4,9.6 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 M102.4,10.6 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.15" Data="M102.4,14.4 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 M102.4,15.4 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0 q3.2,2.6 6.4,0 q3.2,-2.6 6.4,0" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.5" Data="M102.4,20.8 H153.6 L152.3,21.8 H103.7 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.15" Opacity="0.6" Data="M115.2,41.6 l14.4,-14.4 M118.4,41.6 l14.4,-14.4 M121.6,41.6 l14.4,-14.4 M124.8,41.6 l14.4,-14.4 M128,41.6 l14.4,-14.4 M131.2,41.6 l14.4,-14.4" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Lumière Nocturne: curva dorada larga, arco fino de luz y un punto de oro arriba a la derecha. Sin hit testing. -->
+      <Viewbox Classes="lumiereLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.25" Opacity="0.5" Data="M96,36.8 C115.2,19.2 137.6,41.6 160,14.4" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.2" Data="M124.8,6.4 A14.4,14.4 0 0 1 148.8,17.6" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Data="M138.7,24 A0.5,0.5 0 1 1 139.7,24 A0.5,0.5 0 1 1 138.7,24 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Chromatic Splash: tres manchas de tinta (lima, violeta y turquesa) con gotas sueltas, solo en la cabecera. Sin hit testing. -->
+      <Viewbox Classes="chromaLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.45" Data="M137.6,6.4 C142.4,5.4 145.9,8.6 144.9,12.8 C147.8,14.4 147.5,18.6 144.3,19.5 C145.3,23.7 140.5,25.9 137.3,23.4 C134.4,26.2 129.6,24 130.2,20.2 C126.4,19.5 125.8,14.7 129.3,13.1 C128.6,9 133.4,6.4 137.6,6.4 Z" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M118.4,19.2 C121.9,18.6 124.2,20.8 123.5,23.7 C125.8,25 125.1,28.2 122.6,28.5 C122.9,31.7 119.4,33 117.1,31 C114.9,33 111.7,31 112.3,28.5 C109.4,27.8 109.4,24.3 112,23.4 C112,20.5 115.5,18.9 118.4,19.2 Z" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M153.6,27.2 C156.2,26.9 157.8,28.5 157.1,30.4 C158.7,31.4 158.1,33.6 156.2,33.6 C156.2,35.8 153.6,36.5 152.3,35.2 C150.7,36.5 148.5,35.2 149.1,33.3 C147.2,32.6 147.5,30.4 149.4,29.8 C149.8,27.8 152,26.9 153.6,27.2 Z" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.45" Data="M130.1,25.6 A1.1,1.1 0 1 1 132.3,25.6 A1.1,1.1 0 1 1 130.1,25.6 Z" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M147.2,20.8 A0.8,0.8 0 1 1 148.8,20.8 A0.8,0.8 0 1 1 147.2,20.8 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Arcade Felt: tres fichas apiladas (oro, violeta, azul) y filete punteado de tapete. Sin hit testing. -->
+      <Viewbox Classes="feltLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Rectangle Canvas.Left="134.4" Canvas.Top="8" Width="14.4" Height="3.2" RadiusX="0.6" RadiusY="0.6" Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.6" />
+          <Rectangle Canvas.Left="135.4" Canvas.Top="12" Width="14.4" Height="3.2" RadiusX="0.6" RadiusY="0.6" Fill="{DynamicResource VineTxDecorBrush}" />
+          <Rectangle Canvas.Left="134.4" Canvas.Top="16" Width="14.4" Height="3.2" RadiusX="0.6" RadiusY="0.6" Fill="{DynamicResource VineTxDecorSoftBrush}" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.6" StrokeDashArray="0.5,2" Data="M108.8,24 H153.6" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Crew Console: tres paneles de consola redondeados con remaches y junta central. Sin hit testing. -->
+      <Viewbox Classes="crewLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Rectangle Canvas.Left="112" Canvas.Top="8" Width="14.4" Height="11.2" RadiusX="2" RadiusY="2" Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.3" />
+          <Rectangle Canvas.Left="128" Canvas.Top="8" Width="14.4" Height="11.2" RadiusX="2" RadiusY="2" Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.3" />
+          <Rectangle Canvas.Left="144" Canvas.Top="8" Width="14.4" Height="11.2" RadiusX="2" RadiusY="2" Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.3" Opacity="0.6" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M135.2,9.6 V17.6" />
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Data="M113.6,9.6 a0.5,0.5 0 1 1 1,0 a0.5,0.5 0 1 1 -1,0 Z M124,9.6 a0.5,0.5 0 1 1 1,0 a0.5,0.5 0 1 1 -1,0 Z M145.6,9.6 a0.5,0.5 0 1 1 1,0 a0.5,0.5 0 1 1 -1,0 Z M156,9.6 a0.5,0.5 0 1 1 1,0 a0.5,0.5 0 1 1 -1,0 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Neon Dossier: bandas de lluvia inclinadas e inmóviles y pestaña de carpeta en diagonal. Sin hit testing. -->
+      <Viewbox Classes="dossierLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.15" Data="M110,0 l-6,40 M118,0 l-6,40 M126,0 l-6,40 M134,0 l-6,40 M142,0 l-6,40 M150,0 l-6,40 M158,0 l-6,40" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.35" Data="M118.4,12.8 H140.8 L144,9.6 H156.8" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.3" Opacity="0.6" Data="M118.4,16 V12.8 H121.6" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Golden Paradox: ala abstracta de dos líneas curvas y un punto carmesí. Sin hit testing. -->
+      <Viewbox Classes="paradoxLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.4" Opacity="0.5" Data="M152,6.4 C134.4,4.8 121.6,12.8 113.6,28.8" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.25" Data="M152,6.4 C142.4,14.4 136,22.4 132.8,36.8" />
+          <Path Fill="{DynamicResource VineTxDecorBrush}" Data="M151.4,6.4 A0.6,0.6 0 1 1 152.6,6.4 A0.6,0.6 0 1 1 151.4,6.4 Z" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Twilight Cicada: siluetas geométricas de follaje muy tenues abajo y línea quebrada de horizonte. Sin hit testing. -->
+      <Viewbox Classes="cicadaLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Opacity="0.5" Data="M160,100 V72 L152,82 L146,74 L139,88 L133,82 L126,100 Z" />
+          <Path Fill="{DynamicResource VineTxDecorFillBrush}" Opacity="0.5" Data="M122,100 L128,84 L133,92 L139,80 L144,100 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.3" Opacity="0.6" Data="M96,92 L108,86 L118,90 L132,82 L160,88" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Frontier Journal: horizonte de líneas finas (cresta, llano y suelo) sin fotografía. Sin hit testing. -->
+      <Viewbox Classes="journalLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.35" Opacity="0.5" Data="M100,24 L110,19 L118,22 L130,13 L139,18 L150,15 L160,19" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.2" Data="M100,28 L114,25 L126,27 L143,24 L160,26 M100,31 H160" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Aether Edge: dos planos metálicos en ángulo y aristas diagonales finas. Sin hit testing. -->
+      <Viewbox Classes="aedgeLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Fill="{DynamicResource VineTxDecorSoftBrush}" Opacity="0.5" Data="M112,0 H160 V22 L141,32 Z" />
+          <Path Stroke="{DynamicResource VineTxDecorBrush}" StrokeThickness="0.2" Data="M107,0 L139,36" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.15" Opacity="0.5" Data="M118,0 L146,30" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Lunar Handshake: retícula 3×3 decorativa (no interactiva) y arco de horizonte lunar. Sin hit testing. -->
+      <Viewbox Classes="lunarLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.15" Data="M136,6 H151 M136,11 H151 M136,16 H151 M136,21 H151 M136,6 V21 M141,6 V21 M146,6 V21 M151,6 V21" />
+          <Rectangle Canvas.Left="141.4" Canvas.Top="11.4" Width="4.2" Height="4.2" Fill="{DynamicResource VineTxDecorBrush}" Opacity="0.4" />
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.2" Opacity="0.5" Data="M118,4 A10,10 0 0 0 130,20" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- New Eridu Tape: etiqueta de cinta abstracta (bloque y franjas) y línea de puntos abajo a la derecha, lejos de la cabecera. Sin hit testing. -->
+      <Viewbox Classes="tapeLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Rectangle Canvas.Left="128" Canvas.Top="84" Width="26" Height="4" Fill="{DynamicResource VineTxDecorBrush}" Opacity="0.5" />
+          <Rectangle Canvas.Left="128" Canvas.Top="89.5" Width="8.6" Height="1.2" Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.6" />
+          <Rectangle Canvas.Left="136.6" Canvas.Top="89.5" Width="8.6" Height="1.2" Fill="{DynamicResource VineTxDecorSoftBrush}" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.4" StrokeDashArray="0.5,1" Data="M128,93 H154" />
+        </Canvas>
+      </Viewbox>
+
+      <!-- Astral Passage: línea de ruta con dos estaciones y boleto abstracto con perforación. Sin hit testing. -->
+      <Viewbox Classes="passageLayer" Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+        <Canvas Width="160" Height="100">
+          <Path Stroke="{DynamicResource VineTxDecorWarmBrush}" StrokeThickness="0.2" Opacity="0.6" Data="M104,30 L150,20" />
+          <Path Fill="{DynamicResource VineTxDecorWarmBrush}" Opacity="0.7" Data="M103.4,30 a0.6,0.6 0 1 1 1.2,0 a0.6,0.6 0 1 1 -1.2,0 Z M149.4,20 a0.6,0.6 0 1 1 1.2,0 a0.6,0.6 0 1 1 -1.2,0 Z" />
+          <Rectangle Canvas.Left="124" Canvas.Top="5" Width="22" Height="9" RadiusX="1" RadiusY="1" Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.25" />
+          <Path Stroke="{DynamicResource VineTxDecorSoftBrush}" StrokeThickness="0.25" StrokeDashArray="1,1" Data="M140,5 V14" />
+        </Canvas>
+      </Viewbox>
+
+    <Grid ColumnDefinitions="210,*">
+      <!-- Riel de navegación con la estructura de Vine Orb (los temáticos decoran navPill, navIndicator y navLabel). -->
+      <Border Grid.Column="0" Classes="nav">
         <DockPanel>
-          <Button DockPanel.Dock="Right" Content="✕" Click="OnDismissNotice" Padding="8,2" />
-          <TextBlock Text="{Binding Notice}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="8,2,0,18">
+            <TextBlock Text="AB-AV1" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource VinePrimaryBrush}" />
+            <TextBlock Text="GUI 2.0" Opacity="0.6" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding NavItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavItem">
+                <Button Classes="navItem" Classes.active="{Binding IsActive}" Command="{Binding NavigateCommand}"
+                        ToolTip.Tip="{Binding Title}">
+                  <Panel Classes="navContent">
+                    <Border Classes="navPill" />
+                    <Border Classes="navIndicator" />
+                    <StackPanel Classes="navPanel">
+                      <Viewbox Classes="navIconBox">
+                        <Canvas Width="24" Height="24">
+                          <Path Classes="navIcon" Data="{Binding Geometry}" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Classes="navLabel" Text="{Binding Title}" />
+                    </StackPanel>
+                  </Panel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </DockPanel>
       </Border>
-      <ContentControl Content="{Binding CurrentPage}" Margin="20,16">
-        <ContentControl.DataTemplates>
-          <DataTemplate DataType="vm:QueueViewModel">
-            <views:QueueView />
-          </DataTemplate>
-          <DataTemplate DataType="vm:SettingsViewModel">
-            <views:SettingsView />
-          </DataTemplate>
-        </ContentControl.DataTemplates>
-      </ContentControl>
-    </DockPanel>
-  </Grid>
+
+      <DockPanel Grid.Column="1">
+        <Border DockPanel.Dock="Top" Classes="topbar">
+          <TextBlock Classes="h2" Text="{Binding PageTitle}" />
+        </Border>
+        <Border DockPanel.Dock="Bottom" Classes="statusbar">
+          <TextBlock Classes="statLabel" Text="{Binding Queue.TotalText}" />
+        </Border>
+        <Border DockPanel.Dock="Top" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Background="{DynamicResource VinePrimarySoftBrush}" Padding="16,10">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="✕" Click="OnDismissNotice" Padding="8,2" />
+            <TextBlock Text="{Binding Notice}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+        <Panel>
+          <ContentControl Content="{Binding CurrentPage}" Margin="20,16">
+            <ContentControl.DataTemplates>
+              <DataTemplate DataType="vm:QueueViewModel">
+                <views:QueueView />
+              </DataTemplate>
+              <DataTemplate DataType="vm:SettingsViewModel">
+                <views:SettingsView />
+              </DataTemplate>
+            </ContentControl.DataTemplates>
+          </ContentControl>
+          <!-- Escena de transición de los temáticos en Expresivo (decoración de un solo uso). -->
+          <controls:ThematicSceneLayer x:Name="ThematicScene" />
+        </Panel>
+      </DockPanel>
+    </Grid>
+  </Panel>
 </sukiUi:SukiWindow>
