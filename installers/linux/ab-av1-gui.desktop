@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=AB-AV1 GUI
+Comment=Convierte vídeo a AV1 con ab-av1
+Comment[en]=Convert video to AV1 with ab-av1
+Exec=ab-av1-gui
+Icon=ab-av1-gui
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=av1;ab-av1;ffmpeg;vmaf;video;
+StartupNotify=true
+StartupWMClass=AbAv1Gui

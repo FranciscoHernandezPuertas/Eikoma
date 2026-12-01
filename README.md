@@ -27,11 +27,32 @@ estás fuera. Hecha con .NET 10, Avalonia 12 y SukiUI, con las paletas de Vine O
 - Valores por defecto de ab-av1: **VMAF 95**, **tamaño máximo 80 %**, **preset 8**.
 - 68 temas de Vine Orb con su variante clara u oscura, en español e inglés.
 
-## Requisitos
+## Instalar
+
+Descarga el instalador de tu sistema en [Releases](https://github.com/FranciscoHernandezPuertas/AB-AV1-GUI/releases).
+Todos traen ab-av1, ffmpeg y ffprobe; no hace falta instalar nada más.
+
+| Sistema | Archivo | Actualización |
+| --- | --- | --- |
+| Windows | `…-win-x64-vX.Y.Z-Setup.exe` (por usuario, sin permisos de administrador) | Automática |
+| Linux | `.AppImage` | Automática |
+| Linux | `.deb` o `.rpm` | Abre la página de la versión nueva |
+| Linux y macOS | `.tar.gz` portable, descomprimido en una carpeta tuya | Automática |
+| macOS | `.dmg` (arm64 o x64) | Abre la página de la versión nueva |
+
+Los instaladores **no están firmados**, así que el sistema avisa la primera vez. Los pasos
+para abrirla de todos modos están en [docs/INSTALL.md](docs/INSTALL.md).
+
+La app busca versiones nuevas al abrirse y una vez al día (se puede desactivar en Ajustes →
+Actualizaciones). **Nunca actualiza con la cola en marcha**: espera a que pare, se reinicia y
+la cola sigue donde estaba.
+
+## Requisitos para compilar
 
 - [.NET SDK 10](https://dotnet.microsoft.com/) o superior.
 - `ab-av1`, `ffmpeg` y `ffprobe` (ffmpeg con `libsvtav1` y `libvmaf`), en uno de estos sitios:
-  junto al ejecutable, en la carpeta indicada en Ajustes o en el `PATH`.
+  junto al ejecutable, en la carpeta indicada en Ajustes o en el `PATH`. Las versiones que
+  incluyen los instaladores están en `installers/tools.json`.
 
 ## Compilar, ejecutar y probar
 
@@ -63,10 +84,14 @@ Al abrir la app con archivos pendientes, pregunta si reanudar o descartar. Con
 AbAv1Gui.exe --resume
 ```
 
+## Publicar una versión
+
+Sube un tag `vX.Y.Z` y `.github/workflows/release.yml` construye Windows, Linux y macOS,
+comprueba ffmpeg, prueba el instalador de Windows y publica la release con un `.sha256` por
+archivo. Desde Actions, "Run workflow" construye lo mismo sin publicar.
+
 ## Estado
 
-Hechos los **hitos 1 (núcleo)** y **2 (GPU)** del rediseño (`docs/superpowers/specs/`). Siguientes hitos:
-
-1. Decoración de los temas temáticos.
-2. Instaladores y autoactualización.
-3. Extras: horario, carpetas vigiladas, avisos al móvil, comparador e historial.
+Hechos los **hitos 1 (núcleo)**, **2 (GPU)**, **3 (temas)** y **4 (instaladores y
+autoactualización)** del rediseño (`docs/superpowers/specs/`). Falta el hito 5: horario,
+carpetas vigiladas, avisos al móvil, comparador e historial.
