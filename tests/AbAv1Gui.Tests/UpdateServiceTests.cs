@@ -14,6 +14,7 @@ public class UpdateServiceTests : IDisposable
     private readonly AppSettings _settings = new();
     private readonly List<string> _requests = [];
     private readonly List<string> _installed = [];
+    private readonly List<bool> _resumed = [];
     private readonly List<string> _opened = [];
     private bool _busy;
     private HttpStatusCode _apiStatus = HttpStatusCode.OK;
@@ -37,7 +38,7 @@ public class UpdateServiceTests : IDisposable
                 : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Payload) };
         }));
         return new UpdateService(new UpdateChecker(http), _settings, () => { }, new Version(2, 0, 0), "win-x64", kind,
-            () => _busy, (_, file) => _installed.Add(file), _opened.Add, _temp.Path, () => Now);
+            () => _busy, (_, file, resume) => { _installed.Add(file); _resumed.Add(resume); }, _opened.Add, _temp.Path, () => Now);
     }
 
     [Fact]
@@ -55,6 +56,7 @@ public class UpdateServiceTests : IDisposable
         _busy = false;
         updates.OnQueueIdle();
         Assert.Single(_installed);
+        Assert.True(_resumed.Single()); // se aplazó por la cola: la versión nueva la reanuda
         Assert.False(updates.ReadyToInstall);
     }
 
@@ -65,6 +67,7 @@ public class UpdateServiceTests : IDisposable
         await updates.CheckAsync(manual: true);
         await updates.RequestUpdateAsync();
         Assert.EndsWith("AB-AV1-GUI-win-x64-v2.1.0-Setup.exe", _installed.Single());
+        Assert.False(_resumed.Single()); // la cola estaba parada: no arranca sola al volver
     }
 
     [Fact]

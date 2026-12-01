@@ -45,8 +45,12 @@ public static class AppProcesses
                 log.Info($"Cerrando AB-AV1 GUI (PID {process.Id}).");
                 try
                 {
+                    // La autoactualización lanza el Setup y la app sale sola enseguida: se le da ese margen.
+                    if (process.WaitForExit(TimeSpan.FromSeconds(5))) continue;
                     if (process.CloseMainWindow() && process.WaitForExit(TimeSpan.FromSeconds(8))) continue;
-                    process.Kill(entireProcessTree: true);
+                    // Sin árbol: el Setup puede ser hijo de la app y se mataría a sí mismo. Los procesos de
+                    // ab-av1 y ffmpeg mueren con la app (Job Object de la app).
+                    process.Kill();
                     if (!process.WaitForExit(TimeSpan.FromSeconds(10)))
                         throw new SetupException(SetupExitCode.FilesInUse, "AB-AV1 GUI sigue en ejecución y no se pudo cerrar.");
                 }

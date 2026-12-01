@@ -100,7 +100,7 @@ internal static partial class Program
         if (line.UpdateOnly && preflight.Existing is null)
             throw new SetupException(SetupExitCode.NotInstalled, "/UPDATE: no hay ninguna instalación que actualizar.");
         engine.Install(preflight, line.DesktopShortcut ?? preflight.Existing?.DesktopShortcut ?? false, null, CancellationToken.None);
-        if (line.Relaunch) AppLauncher.Launch(preflight.Directory, "--resume", log);
+        if (line.Relaunch) AppLauncher.Launch(preflight.Directory, line.RelaunchResume ? "--resume" : null, log);
         return 0;
     }
 

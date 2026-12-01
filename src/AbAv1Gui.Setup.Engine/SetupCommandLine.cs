@@ -17,7 +17,8 @@ public sealed record SetupCommandLine(
     string? LogPath,
     bool? DesktopShortcut,
     bool UpdateOnly,
-    bool Relaunch = false)
+    bool Relaunch = false,
+    bool RelaunchResume = false)
 {
     public static readonly string[] Languages = ["en", "es"];
 
@@ -46,7 +47,7 @@ public sealed record SetupCommandLine(
                 "UNINSTALL" => line with { Mode = SetupMode.Uninstall },
                 "VERIFY" => line with { Mode = SetupMode.Verify },
                 "UPDATE" => line with { UpdateOnly = true },
-                "RELAUNCH" => line with { Relaunch = true },
+                "RELAUNCH" => line with { Relaunch = true, RelaunchResume = ParseRelaunch(value) },
                 "HELP" or "?" => line with { Mode = SetupMode.Help },
                 "DIR" => line with { Directory = Required(name, value) },
                 "LOG" => line with { LogPath = string.IsNullOrEmpty(value) ? SetupLog.DefaultPath() : value },
@@ -70,11 +71,20 @@ public sealed record SetupCommandLine(
           /TASKS="desktopicon" Crea el acceso del escritorio ("!desktopicon" o "" lo quita).
           /LOG[="ruta"]        Ruta del log (por defecto %TEMP%\AB-AV1-GUI-Setup-*.log).
           /UPDATE              Solo actualiza: falla si no hay una instalación previa.
-          /RELAUNCH            Desatendido: al terminar bien, abre la app con --resume (lo usa la autoactualización).
+          /RELAUNCH[=resume]   Desatendido: al terminar bien, abre la app (con =resume, reanudando la cola).
           /VERIFY              Comprueba la integridad del paquete y sale.
           /UNINSTALL           Desinstala (lo usa Configuración > Aplicaciones).
-        Códigos de salida: docs/WINDOWS_INSTALLER.md.
+        Códigos de salida: 0 bien, 1 error, 2 argumentos, 3 cancelado, 4 paquete dañado, 5 sin espacio,
+          6 sin permiso, 7 ficheros en uso, 8 ya instalado en otra carpeta, 9 actualización fallida,
+          10 desinstalación fallida, 11 no instalado, 12 sistema no compatible.
         """;
+
+    private static bool ParseRelaunch(string? value) => value switch
+    {
+        null or "" => false,
+        _ when value.Equals("resume", StringComparison.OrdinalIgnoreCase) => true,
+        _ => throw Invalid($"/RELAUNCH solo admite =resume: {value}"),
+    };
 
     private static string Required(string name, string? value) =>
         string.IsNullOrWhiteSpace(value) ? throw Invalid($"/{name} necesita un valor.") : value;

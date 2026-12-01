@@ -99,23 +99,26 @@ public partial class App : Application
     private UpdateService CreateUpdates(MainWindow window, QueueViewModel queueVm, ShellViewModel shell, Action shutdown)
     {
         var appDir = AppContext.BaseDirectory;
-        var kind = InstallKinds.Detect(appDir, Environment.GetEnvironmentVariable("APPIMAGE"), OperatingSystem.IsWindows(),
-            File.Exists(Path.Combine(appDir, "uninstall", "install.json")));
+        var kind = InstallKinds.Detect(appDir, Environment.GetEnvironmentVariable("APPIMAGE"), Environment.GetEnvironmentVariable("APPDIR"),
+            OperatingSystem.IsWindows(), File.Exists(Path.Combine(appDir, "uninstall", "install.json")),
+            File.Exists(Path.Combine(appDir, InstallKinds.PortableMarker)));
+        var downloads = Path.Combine(AppPaths.DataDir, "updates");
+        // Descargas de una actualización anterior (ya instalada o abandonada): fuera. Un Setup.exe aún abierto se queda.
+        try { if (Directory.Exists(downloads)) Directory.Delete(downloads, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         void Open(string url) => _ = window.Launcher.LaunchUriAsync(new Uri(url));
+        bool Busy() => queueVm.IsRunning || queueVm.PostActionCountdown is not null || window.IsClosing;
         var updates = new UpdateService(
             new UpdateChecker(new HttpClient { Timeout = TimeSpan.FromMinutes(30) }), _settings, SaveSettings,
             typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0), System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, kind,
-            () => queueVm.IsRunning,
-            (info, file) => Dispatcher.UIThread.Post(() =>
+            Busy,
+            (info, file, resume) => Dispatcher.UIThread.Post(() =>
             {
+                if (Busy()) return; // la cola arrancó entre medias: "Actualizar" reaprovecha la descarga
                 SaveQueue();
-                if (!UpdateInstaller.Install(info, file, kind, shutdown)) Open(info.PageUrl);
+                if (!UpdateInstaller.Install(file, kind, resume, shutdown)) Open(info.PageUrl);
             }),
-            Open, Path.Combine(AppPaths.DataDir, "updates"));
-        queueVm.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(QueueViewModel.IsRunning) && !queueVm.IsRunning) updates.OnQueueIdle();
-        };
+            Open, downloads);
+        queueVm.Idle += updates.OnQueueIdle;
         string? notified = null;
         updates.Changed += () => Dispatcher.UIThread.Post(() =>
         {

@@ -3,17 +3,20 @@ using AbAv1Gui.Core.Updates;
 
 namespace AbAv1Gui.Desktop.Services;
 
+/// <param name="queueBusy">true mientras no se puede instalar: cola en marcha (o en pausa), cuenta atrás de la
+/// acción final o ventana cerrándose.</param>
 /// <summary>
 /// Estado de las actualizaciones: comprueba (al arrancar y una vez al día, o a mano), descarga verificada y
 /// aplica. Nunca instala con la cola en marcha: deja la descarga lista y espera a <see cref="OnQueueIdle"/>.
 /// </summary>
 public sealed class UpdateService(
     UpdateChecker checker, AppSettings settings, Action save, Version current, string rid, InstallKind kind,
-    Func<bool> queueBusy, Action<UpdateInfo, string> install, Action<string> openUrl, string downloadDir,
+    Func<bool> queueBusy, Action<UpdateInfo, string, bool> install, Action<string> openUrl, string downloadDir,
     Func<DateTimeOffset>? clock = null)
 {
     private readonly Func<DateTimeOffset> _now = clock ?? (() => DateTimeOffset.Now);
     private string? _downloaded;
+    private bool _deferred;
 
     public Version Current => current;
     public UpdateInfo? Latest { get; private set; }
@@ -65,7 +68,7 @@ public sealed class UpdateService(
                 var progress = new Progress<double>(p => { Progress = p; Changed?.Invoke(); });
                 _downloaded = await checker.DownloadAsync(info.Asset, downloadDir, progress, ct);
             }
-            catch (Exception ex) when (ex is InvalidDataException or HttpRequestException or IOException or UnauthorizedAccessException
+            catch (Exception ex) when (ex is InvalidDataException or HttpRequestException or IOException or UnauthorizedAccessException or TimeoutException
                                            || (ex is TaskCanceledException && !ct.IsCancellationRequested))
             {
                 Error = $"update.downloadFailed|{ex.Message}";
@@ -78,6 +81,8 @@ public sealed class UpdateService(
             }
         }
         ReadyToInstall = true;
+        // Aplazada por la cola: la versión nueva la reanuda (--resume). Pedida con la cola parada, no.
+        _deferred = queueBusy();
         OnQueueIdle();
     }
 
@@ -91,6 +96,6 @@ public sealed class UpdateService(
         }
         ReadyToInstall = false;
         Changed?.Invoke();
-        install(Latest, _downloaded);
+        install(Latest, _downloaded, _deferred);
     }
 }

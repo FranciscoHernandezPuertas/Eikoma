@@ -105,6 +105,38 @@ public class UpdateCheckerTests
         Assert.Equal(payload, File.ReadAllBytes(path));
     }
 
+    /// <summary>Cabeceras sí, datos nunca: la conexión colgada no deja la descarga "en curso" para siempre.</summary>
+    private sealed class StalledStream : Stream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return 0;
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task Download_Stalled_TimesOutAndDeletes()
+    {
+        using var temp = new TempDir();
+        var http = new HttpClient(new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StalledStream()) }));
+        var checker = new UpdateChecker(http) { IdleTimeout = TimeSpan.FromMilliseconds(200) };
+        var asset = new UpdateAsset("x-Setup.exe", "https://example.test/x-Setup.exe", new string('0', 64), null);
+        await Assert.ThrowsAsync<TimeoutException>(() => checker.DownloadAsync(asset, temp.Path, null, CancellationToken.None));
+        Assert.Empty(Directory.GetFiles(temp.Path));
+    }
+
     [Fact]
     public async Task Download_NoHash_Throws()
     {
@@ -143,15 +175,18 @@ public class UpdateCheckerTests
     }
 
     [Theory]
-    [InlineData("/opt/ab-av1-gui", null, false, false, InstallKind.Managed)]
-    [InlineData("/usr/lib/ab-av1-gui", null, false, false, InstallKind.Managed)]
-    [InlineData("/Applications/AB-AV1 GUI.app/Contents/MacOS", null, false, false, InstallKind.Managed)]
-    [InlineData("/tmp/.mount_abc/usr/bin", "/home/u/AB-AV1-GUI.AppImage", false, false, InstallKind.AppImage)]
-    [InlineData("/home/u/apps/ab-av1-gui", null, false, false, InstallKind.Portable)]
-    [InlineData(@"C:\Users\u\AppData\Local\Programs\AB-AV1 GUI", null, true, true, InstallKind.WindowsSetup)]
-    [InlineData(@"C:\Portable\AB-AV1 GUI", null, true, false, InstallKind.Managed)]
-    public void Detect_InstallKind(string dir, string? appImage, bool windows, bool setupRecord, InstallKind expected) =>
-        Assert.Equal(expected, InstallKinds.Detect(dir, appImage, windows, setupRecord));
+    [InlineData("/opt/ab-av1-gui/", null, null, false, false, false, InstallKind.Managed)]
+    [InlineData("/Applications/AB-AV1 GUI.app/Contents/MacOS/", null, null, false, false, false, InstallKind.Managed)]
+    [InlineData("/tmp/.mount_abc/usr/bin/", "/home/u/AB-AV1-GUI.AppImage", "/tmp/.mount_abc", false, false, false, InstallKind.AppImage)]
+    // APPIMAGE heredado de otro AppImage que abrió la app (un lanzador, un IDE): ese archivo ajeno no se toca.
+    [InlineData("/opt/ab-av1-gui/", "/home/u/Otro.AppImage", "/tmp/.mount_xyz", false, false, false, InstallKind.Managed)]
+    [InlineData("/home/u/Downloads/AB-AV1-GUI/", null, null, false, false, true, InstallKind.Portable)]
+    // Sin la marca del .tar.gz (p. ej. archivos sueltos en ~/Downloads): la carpeta nunca se sustituye.
+    [InlineData("/home/u/Downloads/", null, null, false, false, false, InstallKind.Managed)]
+    [InlineData(@"C:\Users\u\AppData\Local\Programs\AB-AV1 GUI\", null, null, true, true, false, InstallKind.WindowsSetup)]
+    [InlineData(@"C:\Portable\AB-AV1 GUI\", null, null, true, false, false, InstallKind.Managed)]
+    public void Detect_InstallKind(string dir, string? appImage, string? appImageDir, bool windows, bool setupRecord, bool marker, InstallKind expected) =>
+        Assert.Equal(expected, InstallKinds.Detect(dir, appImage, appImageDir, windows, setupRecord, marker));
 
     [Fact]
     public void IsDue_After24h()

@@ -10,8 +10,11 @@ public class SetupCommandLineTests
     {
         var line = SetupCommandLine.Parse(["/SILENT", "/UPDATE", "/RELAUNCH"]);
         Assert.True(line.Relaunch);
+        Assert.False(line.RelaunchResume);
         Assert.True(line.UpdateOnly);
+        Assert.True(SetupCommandLine.Parse(["/RELAUNCH=resume"]).RelaunchResume);
         Assert.False(SetupCommandLine.Parse(["/SILENT"]).Relaunch);
+        Assert.Throws<SetupException>(() => SetupCommandLine.Parse(["/RELAUNCH=otra"]));
     }
 
     [Fact]

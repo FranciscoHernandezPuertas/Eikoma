@@ -293,7 +293,7 @@ public sealed partial class SetupViewModel : ObservableObject
             Page = success;
             if (_line.Silent)
             {
-                if (_line.Relaunch && success == SetupPage.Done && _preflight is not null) AppLauncher.Launch(_preflight.Directory, "--resume", _log);
+                if (_line.Relaunch && success == SetupPage.Done && _preflight is not null) AppLauncher.Launch(_preflight.Directory, _line.RelaunchResume ? "--resume" : null, _log);
                 CloseRequested?.Invoke();
             }
         }

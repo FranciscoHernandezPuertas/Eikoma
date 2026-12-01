@@ -46,9 +46,11 @@ jobs:
       # La app solo ofrece actualizaciones con tags vX.Y.Z: cualquier otro formato se rechaza aquí.
       - name: Versión
         shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="${{ inputs.version }}"; fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="$INPUT_VERSION"; fi
           [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versión no válida: $V (se espera X.Y.Z)"; exit 1; }
           echo "VERSION=$V" >> "$GITHUB_ENV"
           echo "NAME=AB-AV1-GUI-${{ matrix.rid }}-v$V" >> "$GITHUB_ENV"
@@ -108,14 +110,18 @@ jobs:
                   @(Get-ChildItem $env:TEMP -Filter 'AB-AV1-GUI-Setup-*.log' -ErrorAction SilentlyContinue)
           foreach ($log in $logs) { Write-Host "===== $($log.FullName)"; Get-Content $log.FullName }
 
+      # Carpeta raíz AB-AV1-GUI/ (descomprimir nunca suelta archivos sueltos en Descargas) y la marca que
+      # permite a la app sustituir esa carpeta al actualizarse (InstallKinds.PortableMarker).
       - name: Empaquetar (.tar.gz portable)
         if: runner.os != 'Windows'
         shell: bash
         run: |
           set -euo pipefail
           sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
-          mkdir -p dist
-          tar -czf "dist/$NAME.tar.gz" -C "publish/${{ matrix.rid }}" .
+          mkdir -p dist build/portable
+          cp -a "publish/${{ matrix.rid }}" build/portable/AB-AV1-GUI
+          touch build/portable/AB-AV1-GUI/.abav1gui-portable
+          tar -czf "dist/$NAME.tar.gz" -C build/portable AB-AV1-GUI
           (cd dist && sha256 "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
 
       - name: Empaquetar (Linux .AppImage, .deb y .rpm)
@@ -124,17 +130,23 @@ jobs:
         env:
           NFPM_PIN: "2.48.0"
           NFPM_SHA256: "6d7f9a28b2f397934403950fcbba83f598b08d02edbe79a0815b3b4897341750"
+          APPIMAGETOOL_URL: "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
+          APPIMAGETOOL_SHA256: "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+          RUNTIME_URL: "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
+          RUNTIME_SHA256: "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
         run: |
           set -euo pipefail
           RID="${{ matrix.rid }}"
           APPDIR="build/AppDir"
-          rm -rf build && mkdir -p "$APPDIR/usr/bin"
+          rm -rf build/AppDir && mkdir -p "$APPDIR/usr/bin"
           cp -a "publish/$RID/." "$APPDIR/usr/bin/"
           ln -s usr/bin/AbAv1Gui "$APPDIR/AppRun"
           cp installers/linux/ab-av1-gui.desktop "$APPDIR/ab-av1-gui.desktop"
           cp installers/icon-512.png "$APPDIR/ab-av1-gui.png"
-          curl -fsSL -o build/runtime "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64"
-          curl -fsSL -o build/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          curl -fsSL -o build/runtime "$RUNTIME_URL"
+          curl -fsSL -o build/appimagetool "$APPIMAGETOOL_URL"
+          echo "$RUNTIME_SHA256  build/runtime" | sha256sum -c -
+          echo "$APPIMAGETOOL_SHA256  build/appimagetool" | sha256sum -c -
           chmod +x build/runtime build/appimagetool
           ARCH=x86_64 VERSION="$VERSION" APPIMAGE_EXTRACT_AND_RUN=1 build/appimagetool --no-appstream \
             --runtime-file=build/runtime --comp=zstd \
@@ -156,7 +168,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf build
+          rm -rf build/dmg build/AppIcon.iconset
           APP="build/dmg/AB-AV1 GUI.app"
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp -a "publish/${{ matrix.rid }}/." "$APP/Contents/MacOS/"

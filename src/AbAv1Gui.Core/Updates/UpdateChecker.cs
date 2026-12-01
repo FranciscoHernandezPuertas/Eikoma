@@ -11,7 +11,7 @@ public enum InstallKind
     WindowsSetup,
     /// <summary>AppImage (Linux): se sustituye el propio archivo.</summary>
     AppImage,
-    /// <summary>.tar.gz descomprimido en una carpeta del usuario (Linux y macOS).</summary>
+    /// <summary>.tar.gz descomprimido por el usuario (Linux y macOS): su carpeta trae <see cref="InstallKinds.PortableMarker"/>.</summary>
     Portable,
     /// <summary>.deb, .rpm, .dmg o .zip suelto: la app no se toca; se abre la página de la release.</summary>
     Managed,
@@ -19,18 +19,24 @@ public enum InstallKind
 
 public static class InstallKinds
 {
+    /// <summary>
+    /// Archivo vacío que solo trae el .tar.gz portable (dentro de su carpeta raíz AB-AV1-GUI/). Sin él la carpeta
+    /// de la app nunca se sustituye: podría ser /opt, un .app o una carpeta con archivos del usuario.
+    /// </summary>
+    public const string PortableMarker = ".abav1gui-portable";
+
     /// <param name="appDir">Carpeta del ejecutable.</param>
-    /// <param name="appImage">Variable de entorno APPIMAGE (la pone el runtime del AppImage).</param>
+    /// <param name="appImage">APPIMAGE, del runtime del AppImage.</param>
+    /// <param name="appImageDir">APPDIR, del mismo runtime. Ambas se heredan a los procesos hijos: solo cuentan si
+    /// la app corre dentro de APPDIR (si no, el AppImage es de otro programa que la abrió).</param>
     /// <param name="hasSetupRecord">Windows: existe el registro de instalación del Setup.</param>
-    public static InstallKind Detect(string appDir, string? appImage, bool isWindows, bool hasSetupRecord)
+    public static InstallKind Detect(string appDir, string? appImage, string? appImageDir, bool isWindows, bool hasSetupRecord, bool hasPortableMarker)
     {
         if (isWindows) return hasSetupRecord ? InstallKind.WindowsSetup : InstallKind.Managed;
-        if (!string.IsNullOrEmpty(appImage)) return InstallKind.AppImage;
-        var dir = appDir.Replace('\\', '/');
-        if (dir.StartsWith("/opt/", StringComparison.Ordinal) || dir.StartsWith("/usr/", StringComparison.Ordinal)
-            || dir.Contains(".app/Contents/", StringComparison.Ordinal))
-            return InstallKind.Managed;
-        return InstallKind.Portable;
+        if (!string.IsNullOrEmpty(appImage) && !string.IsNullOrEmpty(appImageDir)
+            && appDir.StartsWith(appImageDir.TrimEnd('/') + "/", StringComparison.Ordinal))
+            return InstallKind.AppImage;
+        return hasPortableMarker ? InstallKind.Portable : InstallKind.Managed;
     }
 }
 
@@ -44,6 +50,8 @@ public sealed record UpdateInfo(Version Latest, string Tag, string PageUrl, Upda
 public sealed class UpdateChecker(HttpClient http)
 {
     public const string LatestUrl = "https://api.github.com/repos/FranciscoHernandezPuertas/AB-AV1-GUI/releases/latest";
+
+    public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(60);
 
     public static bool IsDue(DateTimeOffset? last, DateTimeOffset now) => last is null || now - last.Value >= TimeSpan.FromHours(24);
 
@@ -116,8 +124,17 @@ public sealed class UpdateChecker(HttpClient http)
                 var buffer = new byte[81920];
                 long done = 0;
                 int read;
-                while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                // HttpClient.Timeout no cubre el cuerpo: sin datos durante IdleTimeout, se aborta.
+                using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                while (true)
                 {
+                    idle.CancelAfter(IdleTimeout);
+                    try { read = await source.ReadAsync(buffer, idle.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    {
+                        throw new TimeoutException($"{asset.Name}: la descarga lleva {IdleTimeout.TotalSeconds:0} s sin recibir datos.");
+                    }
+                    if (read == 0) break;
                     await target.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
                     done += read;
                     if (total > 0) progress?.Report((double)done / total.Value);

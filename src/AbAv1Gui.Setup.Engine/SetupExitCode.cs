@@ -1,6 +1,6 @@
 namespace AbAv1Gui.Setup.Engine;
 
-/// <summary>Códigos de salida públicos (documentados en docs/WINDOWS_INSTALLER.md). No renumerar.</summary>
+/// <summary>Códigos de salida públicos (listados en /HELP, SetupCommandLine.Usage). No renumerar.</summary>
 public enum SetupExitCode
 {
     Success = 0,

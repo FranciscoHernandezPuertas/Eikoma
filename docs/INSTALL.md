@@ -46,8 +46,9 @@ Elige `osx-arm64` en Mac con Apple Silicon (M1 o posterior) y `osx-x64` en Mac c
 - **.deb / .rpm:** `sudo apt install ./AB-AV1-GUI-….deb` o `sudo dnf install ./AB-AV1-GUI-….rpm`.
   Queda en `/opt/ab-av1-gui` con el comando `ab-av1-gui`. Las versiones nuevas se instalan
   igual, con el paquete nuevo.
-- **.tar.gz:** descomprímelo en una carpeta tuya (por ejemplo `~/apps/ab-av1-gui`) y abre
-  `AbAv1Gui`. Se actualiza solo.
+- **.tar.gz (Linux y macOS):** al descomprimirlo crea la carpeta `AB-AV1-GUI`. Déjala donde
+  quieras (por ejemplo en `~/apps`) y abre `AB-AV1-GUI/AbAv1Gui`. Se actualiza sola: la app
+  sustituye esa carpeta entera, así que no guardes archivos tuyos dentro.
 
 ## Codificación por GPU
 
