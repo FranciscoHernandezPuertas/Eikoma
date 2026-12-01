@@ -182,7 +182,12 @@ jobs:
           # Firma ad hoc (sin identidad): Apple Silicon no ejecuta binarios sin ninguna firma. No es notarización.
           codesign --force --deep --sign - "$APP"
           ln -s /Applications "build/dmg/Applications"
-          hdiutil create -quiet -ov -volname "Eikoma ${VERSION}" -srcfolder build/dmg -format UDBZ "dist/$NAME.dmg"
+          # hdiutil falla a veces en los runners ("Resource busy"): hasta tres intentos.
+          for attempt in 1 2 3; do
+            hdiutil create -ov -volname "Eikoma ${VERSION}" -srcfolder build/dmg -format UDBZ "dist/$NAME.dmg" && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 10
+          done
           (cd dist && shasum -a 256 "$NAME.dmg" > "$NAME.dmg.sha256")
 
       - name: Subir artefactos
