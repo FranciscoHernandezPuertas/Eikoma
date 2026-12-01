@@ -115,6 +115,7 @@
   "settings.thematicFont": "Themed font",
   "settings.thematicStyle": "Themed intensity",
   "settings.theme": "Theme",
+  "settings.themeSelected": "selected",
   "settings.threads": "Threads (0 = all)",
   "settings.toolMissing": "not found",
   "settings.tools": "Detected tools",

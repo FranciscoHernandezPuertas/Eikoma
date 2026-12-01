@@ -10,7 +10,21 @@ using CommunityToolkit.Mvvm.Input;
 namespace AbAv1Gui.Desktop.ViewModels;
 
 /// <summary>Muestra de la galería de temas: fondo, franja de tarjeta y punto de primario del tema.</summary>
-public sealed record ThemeSwatch(string Key, string Name, string Icon, IBrush Background, IBrush Card, IBrush Primary, bool IsSelected);
+public sealed partial class ThemeSwatch(string key, string name, string icon, IBrush background, IBrush card, IBrush primary, bool isSelected)
+    : ObservableObject
+{
+    public string Key { get; } = key;
+    public string Name { get; } = name;
+    public string Icon { get; } = icon;
+    public IBrush Background { get; } = background;
+    public IBrush Card { get; } = card;
+    public IBrush Primary { get; } = primary;
+
+    /// <summary>Nombre para el lector de pantalla: el borde de selección no se anuncia.</summary>
+    public string AccessibleName => IsSelected ? $"{Name}, {Localizer.Instance["settings.themeSelected"]}" : Name;
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(AccessibleName))] private bool _isSelected = isSelected;
+}
 public sealed record ThemeGroup(string Title, IReadOnlyList<ThemeSwatch> Themes);
 public sealed record Choice<T>(T Value, string Display) { public override string ToString() => Display; }
 
@@ -145,7 +159,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (key == _s.Theme || !VineThemes.IsKnown(key)) return;
         Set(() => _s.Theme = key);
         _applyLook();
-        BuildThemeGroups();
+        // En sitio y no reconstruyendo: la muestra con el foco sigue en el árbol visual.
+        foreach (var swatch in ThemeGroups.SelectMany(g => g.Themes)) swatch.IsSelected = swatch.Key == key;
     }
 
     public Choice<string>? SelectedThematicStyle

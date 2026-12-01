@@ -26,6 +26,10 @@
     <Style Selector="Button.themeSwatch:pointerover Border.swatch">
       <Setter Property="BorderBrush" Value="{DynamicResource VineTextBrush}" />
     </Style>
+    <Style Selector="Button.themeSwatch:focus-visible Border.swatch">
+      <Setter Property="BorderBrush" Value="{DynamicResource VineTextBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
     <Style Selector="Button.themeSwatch.selected Border.swatch">
       <Setter Property="BorderBrush" Value="{DynamicResource VinePrimaryBrush}" />
       <Setter Property="BorderThickness" Value="3" />
@@ -108,7 +112,8 @@
 
           <!-- Galería de temas: una muestra por tema (fondo, franja de tarjeta y punto de primario). -->
           <TextBlock Classes="sectionTitle" Text="{l:Tr settings.theme}" Margin="0,14,0,0" />
-          <ItemsControl ItemsSource="{Binding ThemeGroups}">
+          <!-- Tab entra y sale de la galería de una vez; dentro se mueve con las flechas. -->
+          <ItemsControl ItemsSource="{Binding ThemeGroups}" KeyboardNavigation.TabNavigation="Once" XYFocus.NavigationModes="Keyboard">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ThemeGroup">
                 <StackPanel Margin="0,10,0,0" Spacing="6">
@@ -122,7 +127,7 @@
                         <Button Classes="themeSwatch" Classes.selected="{Binding IsSelected}"
                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).SelectThemeCommand}"
                                 CommandParameter="{Binding Key}" ToolTip.Tip="{Binding Name}"
-                                AutomationProperties.Name="{Binding Name}">
+                                AutomationProperties.Name="{Binding AccessibleName}">
                           <StackPanel Spacing="6" Width="122">
                             <Border Classes="swatch" Background="{Binding Background}" CornerRadius="6" Height="54" Padding="8">
                               <Grid RowDefinitions="*,Auto">

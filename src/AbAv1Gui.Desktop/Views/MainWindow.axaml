@@ -502,7 +502,7 @@
           <ItemsControl ItemsSource="{Binding NavItems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:NavItem">
-                <Button Classes="navItem" Classes.active="{Binding IsActive}" Command="{Binding NavigateCommand}"
+                <Button Classes="navItem" Classes.active="{Binding IsActive}" Command="{Binding NavigateCommand}" AutomationProperties.Name="{Binding Title}"
                         ToolTip.Tip="{Binding Title}">
                   <Panel Classes="navContent">
                     <Border Classes="navPill" />

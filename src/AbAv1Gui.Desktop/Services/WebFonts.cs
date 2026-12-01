@@ -1,4 +1,4 @@
-// Copia de VineOrb.Desktop/Services/WebFonts.cs (Vine Orb), con la caché en la carpeta de datos de AB-AV1 GUI.
+// Copia de VineOrb.Desktop/Services/WebFonts.cs (Vine Orb), con la caché en la carpeta de datos de AB-AV1 GUI. Cambio: una caché que falla se borra para volver a descargarla.
 using System.Collections.Concurrent;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
@@ -46,11 +46,18 @@ public static class WebFonts
         return Pending.GetOrAdd(spec.Id, _ => Task.Run(() => LoadAsync(spec)));
     }
 
+    /// <summary>Olvida el intento: sin tarea pendiente y sin la caché que lo hizo fallar (cambio respecto a Vine Orb).</summary>
+    private static void Forget(string id, string dir)
+    {
+        Pending.TryRemove(id, out _);
+        try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
     private static async Task<bool> LoadAsync(FontSpec spec)
     {
+        var dir = Path.Combine(AppPaths.DataDir, "fonts", spec.Id);
         try
         {
-            var dir = Path.Combine(AppPaths.DataDir, "fonts", spec.Id);
             if (!Directory.Exists(dir) || Directory.GetFiles(dir, "*.ttf").Length == 0)
                 await DownloadAsync(spec, dir).ConfigureAwait(false);
 
@@ -74,14 +81,14 @@ public static class WebFonts
                 }
                 return count > 0;
             });
-            if (!added) Pending.TryRemove(spec.Id, out _);
+            if (!added) Forget(spec.Id, dir);
             return added;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException
-                                       or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception)
         {
-            // Sin red o caché corrupta: se reintenta en la próxima petición; mientras, fuente del sistema.
-            Pending.TryRemove(spec.Id, out _);
+            // Sin red, caché corrupta o fuente que Avalonia rechaza: la fuente es solo decoración. Se borra la
+            // caché y se reintenta en la próxima petición; mientras, fuente del sistema.
+            Forget(spec.Id, dir);
             return false;
         }
     }

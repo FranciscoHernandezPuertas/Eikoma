@@ -4,6 +4,11 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <!-- Fuente de la interfaz (alcance "toda la interfaz" de los temáticos), como el estilo Window de Vine Orb. -->
+  <Style Selector=":is(Window)">
+    <Setter Property="FontFamily" Value="{DynamicResource VineFontFamily}" />
+  </Style>
+
   <!-- VineCardSurfaceBrush/VineCardBorderBrush = VineCardBrush/VineBorderBrush salvo en los temáticos. -->
   <Style Selector="Border.card">
     <Setter Property="Background" Value="{DynamicResource VineCardSurfaceBrush}" />
@@ -58,7 +63,7 @@
     <Setter Property="Foreground" Value="{DynamicResource VineOnPrimaryBrush}" />
   </Style>
 
-  <Style Selector="Button.small">
+  <Style Selector="Button.small, ToggleButton.small">
     <Setter Property="Padding" Value="12,5" />
     <Setter Property="MinHeight" Value="32" />
     <Setter Property="FontSize" Value="13" />
@@ -86,6 +91,9 @@
   <Style Selector="Border.navPill">
     <Setter Property="CornerRadius" Value="{DynamicResource VineRadiusMd}" />
     <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.navItem:focus-visible Border.navPill">
+    <Setter Property="Background" Value="{DynamicResource VineHoverBrush}" />
   </Style>
   <Style Selector="Button.navItem:pointerover Border.navPill">
     <Setter Property="Background" Value="{DynamicResource VineHoverBrush}" />

@@ -27,7 +27,9 @@ public class SettingsViewModelThemeTests
     public void SelectTheme_SavesAndApplies()
     {
         var (vm, s, saves, applies) = Make();
+        var phantom = vm.ThemeGroups.SelectMany(g => g.Themes).Single(t => t.Key == VineThemes.PhantomKey);
         vm.SelectThemeCommand.Execute(VineThemes.PhantomKey);
+        Assert.True(phantom.IsSelected); // misma instancia: la muestra con el foco no se regenera
         Assert.Equal(VineThemes.PhantomKey, s.Theme);
         Assert.Equal(1, saves());
         Assert.Equal(1, applies());

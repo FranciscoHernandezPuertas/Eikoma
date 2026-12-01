@@ -115,6 +115,7 @@
   "settings.thematicFont": "Fuente de los temáticos",
   "settings.thematicStyle": "Intensidad de los temáticos",
   "settings.theme": "Tema",
+  "settings.themeSelected": "seleccionado",
   "settings.threads": "Hilos (0 = todos)",
   "settings.toolMissing": "no encontrado",
   "settings.tools": "Herramientas detectadas",
