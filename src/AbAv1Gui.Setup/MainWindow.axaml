@@ -1,0 +1,251 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:AbAv1Gui.Setup"
+        x:Class="AbAv1Gui.Setup.MainWindow"
+        x:DataType="local:SetupViewModel"
+        Title="{Binding WindowTitle}"
+        Icon="avares://Eikoma-Setup/Assets/app.ico"
+        Width="800" Height="560" CanResize="False" CanMaximize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource VineBackgroundBrush}"
+        Foreground="{StaticResource VineTextBrush}">
+
+  <Window.Styles>
+    <Style Selector="Ellipse.step">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="Stroke" Value="{StaticResource VineSecondaryTextBrush}" />
+      <Setter Property="StrokeThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Ellipse.step.done">
+      <Setter Property="Fill" Value="{StaticResource VineAccentBrush}" />
+      <Setter Property="Stroke" Value="{StaticResource VineAccentBrush}" />
+    </Style>
+    <Style Selector="Ellipse.step.current">
+      <Setter Property="Stroke" Value="{StaticResource VineAccentBrush}" />
+      <Setter Property="StrokeThickness" Value="3" />
+    </Style>
+    <Style Selector="TextBlock.step">
+      <Setter Property="Foreground" Value="{StaticResource VineSecondaryTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.step.current">
+      <Setter Property="Foreground" Value="{StaticResource VineTextBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.actions">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Spacing" Value="8" />
+      <Setter Property="Margin" Value="0,20,0,0" />
+    </Style>
+  </Window.Styles>
+
+  <Grid ColumnDefinitions="236,*">
+    <!-- Riel de marca: logotipo, nombre y pasos del asistente. -->
+    <Border Background="{StaticResource VineRailBrush}" BorderBrush="{StaticResource VineBorderBrush}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="28,32,24,24">
+        <StackPanel DockPanel.Dock="Top" Spacing="4">
+          <Image Source="avares://Eikoma-Setup/Assets/logo.png" Width="72" Height="72" HorizontalAlignment="Left"
+                 RenderOptions.BitmapInterpolationMode="HighQuality" AutomationProperties.Name="Eikoma" />
+          <TextBlock Text="Eikoma" FontSize="22" FontWeight="SemiBold" Margin="0,14,0,0" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Classes="caption" Text="{Binding Version, StringFormat='v{0}'}" />
+        <ItemsControl ItemsSource="{Binding Steps}" Margin="0,40,0,0" IsVisible="{Binding ShowRail}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="18" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:StepItem">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Ellipse Classes="step" Classes.current="{Binding IsCurrent}" Classes.done="{Binding IsDone}" VerticalAlignment="Center" />
+                <TextBlock Classes="step" Classes.current="{Binding IsCurrent}" Text="{Binding Label}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+    </Border>
+
+    <Panel x:Name="Pages" Grid.Column="1" Margin="40,36,36,28">
+
+      <!-- 1. Bienvenida -->
+      <DockPanel IsVisible="{Binding IsWelcome}">
+        <StackPanel DockPanel.Dock="Bottom" Classes="actions">
+          <Button Content="{Binding T[actionNext]}" Command="{Binding NextCommand}" Classes="accent" IsDefault="True" />
+          <Button Content="{Binding T[actionCancel]}" Command="{Binding CancelCommand}" IsCancel="True" />
+        </StackPanel>
+        <StackPanel Spacing="14">
+          <TextBlock Classes="title" Text="{Binding T[welcomeTitle]}" />
+          <TextBlock Classes="subtitle" Text="{Binding WelcomeVersion}" />
+          <TextBlock Classes="body" Text="{Binding T[welcomeDescription]}" Margin="0,6,0,0" />
+          <Border Classes="card">
+            <TextBlock Classes="body" Text="{Binding WelcomeContents}" />
+          </Border>
+          <Border Classes="info" IsVisible="{Binding HasExistingNotice}">
+            <TextBlock Classes="body" Text="{Binding ExistingNotice}" />
+          </Border>
+          <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+            <TextBlock Text="{Binding T[welcomeLanguage]}" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" MinWidth="180"
+                      AutomationProperties.Name="{Binding T[welcomeLanguage]}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="local:LanguageOption">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 2. Opciones -->
+      <DockPanel IsVisible="{Binding IsOptions}">
+        <StackPanel DockPanel.Dock="Bottom" Classes="actions">
+          <Button Content="{Binding T[actionBack]}" Command="{Binding BackCommand}" />
+          <Button Content="{Binding T[actionNext]}" Command="{Binding ReviewCommand}" Classes="accent" IsDefault="True" />
+          <Button Content="{Binding T[actionCancel]}" Command="{Binding CancelCommand}" IsCancel="True" />
+        </StackPanel>
+        <StackPanel Spacing="14">
+          <TextBlock Classes="title" Text="{Binding T[optionsTitle]}" />
+          <TextBlock Text="{Binding T[optionsFolder]}" FontWeight="SemiBold" Margin="0,6,0,0" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Text="{Binding InstallDirectory}" IsReadOnly="{Binding FolderLocked}"
+                     AutomationProperties.Name="{Binding T[optionsFolder]}" />
+            <Button Grid.Column="1" Content="{Binding T[actionBrowse]}" Command="{Binding BrowseCommand}"
+                    IsEnabled="{Binding FolderEditable}" />
+          </Grid>
+          <TextBlock Classes="caption" Text="{Binding T[optionsFolderLocked]}" IsVisible="{Binding FolderLocked}" />
+          <StackPanel Orientation="Horizontal" Spacing="24">
+            <TextBlock Classes="caption" Text="{Binding RequiredSpace}" />
+            <TextBlock Classes="caption" Text="{Binding AvailableSpace}" />
+          </StackPanel>
+          <CheckBox IsChecked="{Binding DesktopShortcut}" Content="{Binding T[optionsDesktopShortcut]}" Margin="0,8,0,0" />
+          <TextBlock Classes="caption" Text="{Binding T[optionsStartMenu]}" />
+          <TextBlock Classes="body" Foreground="{StaticResource VineCriticalBrush}" Text="{Binding OptionsError}"
+                     IsVisible="{Binding OptionsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding Busy}" Height="4" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 3. Preparación -->
+      <DockPanel IsVisible="{Binding IsPrepare}">
+        <StackPanel DockPanel.Dock="Bottom" Classes="actions">
+          <Button Content="{Binding T[actionBack]}" Command="{Binding BackCommand}" />
+          <Button Content="{Binding PrimaryInstallText}" Command="{Binding InstallCommand}" Classes="accent" IsDefault="True" />
+          <Button Content="{Binding T[actionCancel]}" Command="{Binding CancelCommand}" IsCancel="True" />
+        </StackPanel>
+        <StackPanel Spacing="14">
+          <TextBlock Classes="title" Text="{Binding T[prepareTitle]}" />
+          <TextBlock Classes="subtitle" Text="{Binding T[prepareSubtitle]}" />
+          <Border Classes="card" Padding="16,6">
+            <ItemsControl ItemsSource="{Binding Checks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:CheckItem">
+                  <Grid ColumnDefinitions="28,*" Margin="0,8">
+                    <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource VineAccentBrush}"
+                          IsVisible="{Binding Ok}" VerticalAlignment="Top" Width="24" Height="24" />
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource VineWarningBrush}" StrokeThickness="3"
+                          IsVisible="{Binding !Ok}" VerticalAlignment="Top" Width="24" Height="24" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                      <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 4. Progreso (instalación, actualización o desinstalación) -->
+      <DockPanel IsVisible="{Binding IsProgress}">
+        <StackPanel DockPanel.Dock="Bottom" Classes="actions">
+          <Button Content="{Binding T[actionCancel]}" Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}" />
+        </StackPanel>
+        <StackPanel Spacing="14" VerticalAlignment="Center">
+          <TextBlock Classes="title" Text="{Binding ProgressTitle}" />
+          <TextBlock Classes="body" Text="{Binding ProgressStage}" />
+          <ProgressBar Value="{Binding ProgressValue}" Minimum="0" Maximum="100" Height="6" CornerRadius="3"
+                       AutomationProperties.Name="{Binding ProgressStage}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="caption" Text="{Binding ProgressFiles}" />
+            <TextBlock Grid.Column="1" Classes="caption" Text="{Binding ProgressValue, StringFormat='{}{0:0} %'}" />
+          </Grid>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 5. Finalización -->
+      <DockPanel IsVisible="{Binding IsDone}">
+        <StackPanel DockPanel.Dock="Bottom" Classes="actions">
+          <Button Content="{Binding T[actionFinish]}" Command="{Binding FinishCommand}" Classes="accent" IsDefault="True" />
+        </StackPanel>
+        <StackPanel Spacing="14" VerticalAlignment="Center">
+          <Border Width="64" Height="64" CornerRadius="32" Background="{StaticResource VineInfoBrush}" HorizontalAlignment="Left">
+            <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource VineAccentBrush}" StrokeThickness="3"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransform="scale(1.6)" />
+          </Border>
+          <TextBlock Classes="title" Text="{Binding T[doneTitle]}" />
+          <TextBlock Classes="body" Text="{Binding DoneBody}" />
+          <CheckBox IsChecked="{Binding LaunchAfter}" Content="{Binding T[doneLaunch]}" Margin="0,8,0,0" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 6. Error -->
+      <DockPanel IsVisible="{Binding IsError}">
+        <StackPanel DockPanel.Dock="Bottom" Classes="actions">
+          <Button Content="{Binding T[actionRetry]}" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" Classes="accent" />
+          <Button Content="{Binding T[actionClose]}" Command="{Binding CloseCommand}" IsCancel="True" />
+        </StackPanel>
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title" Text="{Binding T[errorTitle]}" />
+          <TextBlock Classes="body" Text="{Binding ErrorMessage}" />
+          <Border Classes="info" IsVisible="{Binding ErrorRolledBack}">
+            <TextBlock Classes="body" Text="{Binding T[errorRolledBack]}" />
+          </Border>
+          <Expander Header="{Binding T[errorDetails]}" HorizontalAlignment="Stretch">
+            <ScrollViewer MaxHeight="120">
+              <SelectableTextBlock Classes="body" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12" Text="{Binding ErrorDetails}" />
+            </ScrollViewer>
+          </Expander>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasLog}">
+            <TextBlock Classes="caption" Text="{Binding LogLine}" VerticalAlignment="Center" MaxWidth="380" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+            <Button Content="{Binding T[actionOpenLog]}" Command="{Binding OpenLogCommand}" MinWidth="0" Padding="10,4" />
+          </StackPanel>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 7. Desinstalación: confirmación -->
+      <DockPanel IsVisible="{Binding IsUninstallConfirm}">
+        <StackPanel DockPanel.Dock="Bottom" Classes="actions">
+          <Button Content="{Binding T[actionUninstall]}" Command="{Binding UninstallCommand}" Classes="accent" />
+          <Button Content="{Binding T[actionCancel]}" Command="{Binding CancelCommand}" IsCancel="True" IsDefault="True" />
+        </StackPanel>
+        <StackPanel Spacing="14">
+          <TextBlock Classes="title" Text="{Binding T[uninstallTitle]}" />
+          <TextBlock Classes="body" Text="{Binding UninstallBody}" />
+          <Border Classes="info">
+            <TextBlock Classes="body" Text="{Binding UninstallKeepData}" />
+          </Border>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 8. Desinstalación: fin -->
+      <DockPanel IsVisible="{Binding IsUninstallDone}">
+        <StackPanel DockPanel.Dock="Bottom" Classes="actions">
+          <Button Content="{Binding T[actionClose]}" Command="{Binding CloseCommand}" Classes="accent" IsDefault="True" />
+        </StackPanel>
+        <StackPanel Spacing="14" VerticalAlignment="Center">
+          <Border Width="64" Height="64" CornerRadius="32" Background="{StaticResource VineInfoBrush}" HorizontalAlignment="Left">
+            <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource VineAccentBrush}" StrokeThickness="3"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransform="scale(1.6)" />
+          </Border>
+          <TextBlock Classes="title" Text="{Binding T[uninstallDoneTitle]}" />
+          <TextBlock Classes="body" Text="{Binding UninstallKeepData}" />
+        </StackPanel>
+      </DockPanel>
+    </Panel>
+  </Grid>
+</Window>

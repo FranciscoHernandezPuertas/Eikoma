@@ -1,4 +1,4 @@
-// Copia de VineOrb.Desktop/Services/WebFonts.cs (Vine Orb), con la caché en la carpeta de datos de AB-AV1 GUI. Cambio: una caché que falla se borra para volver a descargarla.
+// Copia de VineOrb.Desktop/Services/WebFonts.cs (Vine Orb), con la caché en la carpeta de datos de Eikoma. Cambio: una caché que falla se borra para volver a descargarla.
 using System.Collections.Concurrent;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;

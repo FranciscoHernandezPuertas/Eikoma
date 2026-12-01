@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>AbAv1Gui.Setup.Pack</AssemblyName>
+    <RootNamespace>AbAv1Gui.Setup.Pack</RootNamespace>
+    <Description>Herramienta de build: une el instalador y la app publicada en el Setup.exe y lo verifica.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AbAv1Gui.Setup.Engine\AbAv1Gui.Setup.Engine.csproj" />
+  </ItemGroup>
+</Project>

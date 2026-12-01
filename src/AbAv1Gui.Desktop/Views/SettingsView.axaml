@@ -99,6 +99,21 @@
       </Border>
 
       <Border Classes="card" Margin="0,0,0,14">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="sectionTitle" Text="{l:Tr update.title}" />
+          <TextBlock Text="{Binding UpdateVersionText}" />
+          <CheckBox IsChecked="{Binding CheckUpdates}" Content="{l:Tr update.auto}" />
+          <TextBlock Text="{l:Tr update.queueNote}" Opacity="0.7" TextWrapping="Wrap" />
+          <WrapPanel>
+            <Button Classes="small" Content="{l:Tr update.checkNow}" Command="{Binding CheckUpdatesNowCommand}" Margin="0,0,8,8" />
+            <Button Classes="primary" Content="{Binding UpdateButtonText}" Command="{Binding UpdateNowCommand}"
+                    IsVisible="{Binding CanUpdate}" Margin="0,0,8,8" />
+          </WrapPanel>
+          <TextBlock Text="{Binding UpdateStatusText}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel>
           <TextBlock Classes="sectionTitle" Text="{l:Tr settings.appearance}" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.language}" VerticalAlignment="Center" />

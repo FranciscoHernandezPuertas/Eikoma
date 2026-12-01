@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>AbAv1Gui</AssemblyName>
+    <AssemblyName>Eikoma</AssemblyName>
     <RootNamespace>AbAv1Gui.Desktop</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>icon.ico</ApplicationIcon>
-    <Description>AB-AV1 GUI · conversión de vídeo a AV1 con ab-av1.</Description>
+    <Description>Eikoma · conversión de vídeo a AV1 con ab-av1.</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.4" />

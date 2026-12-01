@@ -31,6 +31,9 @@ public sealed class AppSettings
     public string ThematicStyle { get; set; } = "subtle";
     /// <summary>Alcance de la fuente del temático en Expresivo: "none", "minimal" (titulares) o "full".</summary>
     public string ThematicFont { get; set; } = "minimal";
+    /// <summary>Buscar actualizaciones al arrancar y una vez al día en GitHub Releases.</summary>
+    public bool CheckUpdates { get; set; } = true;
+    public DateTimeOffset? LastUpdateCheck { get; set; }
     public EncodeProfile Profile { get; set; } = new();
     public string OutputTemplate { get; set; } = "{name}.av1-VMAF{vmaf}-P{preset}.mkv";
     /// <summary>Salidas de codificadores por hardware: {codec} = av1 | hevc, {qp} = QP elegido.</summary>

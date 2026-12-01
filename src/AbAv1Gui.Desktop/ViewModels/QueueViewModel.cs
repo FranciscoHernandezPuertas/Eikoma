@@ -217,12 +217,20 @@ public sealed partial class QueueViewModel : ObservableObject
             Refresh();
         }
         // "Iniciar" con la cola vacía no debe apagar el equipo: solo si esta ejecución terminó algo.
+        var postActionRan = false;
         if (_queueFinished && _finishedThisRun > 0)
         {
             Notice?.Invoke(string.Format(CultureInfo.InvariantCulture, Localizer.Instance["queue.finished"], SavedText));
-            if (_settings().PostAction != PostQueueAction.None) await RunPostActionAsync(_settings().PostAction);
+            if (_settings().PostAction != PostQueueAction.None) postActionRan = await RunPostActionAsync(_settings().PostAction);
         }
+        if (!postActionRan) Idle?.Invoke();
     }
+
+    /// <summary>
+    /// La cola se paró y no hay acción final en curso ni ejecutada: momento seguro para actualizar. No salta
+    /// si se apagó, suspendió o cerró: la actualización espera a la siguiente parada.
+    /// </summary>
+    public event Action? Idle;
 
     [RelayCommand]
     private void PauseAfterCurrent()
@@ -294,18 +302,20 @@ public sealed partial class QueueViewModel : ObservableObject
         Refresh();
     }
 
-    private async Task RunPostActionAsync(PostQueueAction action)
+    /// <returns>true si la acción se ejecutó; false si se canceló en la cuenta atrás.</returns>
+    private async Task<bool> RunPostActionAsync(PostQueueAction action)
     {
         _postCancelled = false;
         for (var left = PostActionSeconds; left > 0; left--)
         {
             PostActionCountdown = left;
             await _delay(TimeSpan.FromSeconds(1));
-            if (_postCancelled) { PostActionCountdown = null; return; }
+            if (_postCancelled) { PostActionCountdown = null; return false; }
         }
         PostActionCountdown = null;
         if (action == PostQueueAction.CloseApp) CloseRequested?.Invoke();
         else _executePower(action);
+        return true;
     }
 
     private void OnItemChanged(QueueItem item)

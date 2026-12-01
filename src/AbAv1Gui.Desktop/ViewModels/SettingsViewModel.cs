@@ -141,6 +141,51 @@ public sealed partial class SettingsViewModel : ObservableObject
         set { if (value is not null) Set(() => _s.Priority = value.Value); }
     }
 
+    // ── Actualizaciones ──
+    private UpdateService? _updates;
+
+    /// <summary>Lo conecta App después de crear la cola (el servicio necesita saber si está en marcha).</summary>
+    public void AttachUpdates(UpdateService updates)
+    {
+        _updates = updates;
+        updates.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(RefreshUpdates);
+        RefreshUpdates();
+    }
+
+    public bool CheckUpdates
+    {
+        get => _s.CheckUpdates;
+        set => Set(() => _s.CheckUpdates = value);
+    }
+
+    [ObservableProperty] private string _updateVersionText = "";
+    [ObservableProperty] private string _updateStatusText = "";
+    [ObservableProperty] private bool _canUpdate;
+    [ObservableProperty] private string _updateButtonText = "";
+
+    [RelayCommand]
+    private Task CheckUpdatesNowAsync() => _updates?.CheckAsync(manual: true) ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private Task UpdateNowAsync() => _updates?.RequestUpdateAsync() ?? Task.CompletedTask;
+
+    public void RefreshUpdates()
+    {
+        if (_updates is not { } u) return;
+        var l = Localizer.Instance;
+        UpdateVersionText = l.Translate($"update.current|{u.Current.ToString(3)}");
+        var latest = u.Latest;
+        CanUpdate = latest is { Available: true } && !u.IsBusy && !u.ReadyToInstall;
+        UpdateButtonText = latest?.Asset is null ? l["update.openPage"] : l.Translate($"update.install|{latest.Tag}");
+        UpdateStatusText = u.IsBusy && latest is { Available: true } ? l.Translate($"update.downloading|{(int)(u.Progress * 100)}")
+            : u.IsBusy ? l["update.checking"]
+            : u.Error is { } error ? l.Translate(error)
+            : u.ReadyToInstall ? l.Translate($"update.waitingQueue|{latest!.Tag}")
+            : latest is { Available: true } ? l.Translate($"update.available|{latest.Tag}")
+            : latest is not null ? l["update.upToDate"]
+            : "";
+    }
+
     // ── Apariencia ──
     public Choice<string>? Language
     {
@@ -204,6 +249,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(ThemeMode));
         OnPropertyChanged(nameof(Priority));
         OnPropertyChanged(nameof(FloorAction));
+        RefreshUpdates();
         RefreshGpu();
     }
 

@@ -14,6 +14,9 @@ public partial class MainWindow : SukiWindow
 {
     private bool _closeConfirmed;
 
+    /// <summary>El usuario eligió cerrar con la cola en marcha: la cola se para para salir, no para actualizar.</summary>
+    public bool IsClosing { get; private set; }
+
     public MainWindow() => InitializeComponent();
 
     private ShellViewModel? Vm => DataContext as ShellViewModel;
@@ -70,6 +73,7 @@ public partial class MainWindow : SukiWindow
         var choice = await Dialogs.ChoiceAsync(this, l["dialog.closeTitle"], l["dialog.closeMessage"],
             l["dialog.closeAfterCurrent"], l["dialog.closeNow"], l["dialog.cancel"]);
         if (choice is < 0 or 2) return;
+        IsClosing = true;
 
         if (choice == 0) vm.Queue.PauseAfterCurrentCommand.Execute(null);
         else vm.Queue.Stop();

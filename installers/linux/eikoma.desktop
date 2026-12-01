@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Eikoma
+Comment=Convierte vídeo a AV1 con ab-av1
+Comment[en]=Convert video to AV1 with ab-av1
+Exec=eikoma
+Icon=eikoma
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=av1;ab-av1;ffmpeg;vmaf;video;
+StartupNotify=true
+StartupWMClass=Eikoma

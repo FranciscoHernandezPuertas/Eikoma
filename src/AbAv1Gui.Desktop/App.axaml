@@ -6,7 +6,7 @@
   <Application.Styles>
     <sukiUi:SukiTheme ThemeColor="Blue" />
     <!-- Orden: base y después los temáticos, que la sobrescriben según las clases de la ventana. -->
-    <StyleInclude Source="avares://AbAv1Gui/Themes/BaseStyles.axaml" />
-    <StyleInclude Source="avares://AbAv1Gui/Themes/ThematicStyles.axaml" />
+    <StyleInclude Source="avares://Eikoma/Themes/BaseStyles.axaml" />
+    <StyleInclude Source="avares://Eikoma/Themes/ThematicStyles.axaml" />
   </Application.Styles>
 </Application>

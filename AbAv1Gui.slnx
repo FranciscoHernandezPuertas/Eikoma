@@ -2,6 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/AbAv1Gui.Core/AbAv1Gui.Core.csproj" />
     <Project Path="src/AbAv1Gui.Desktop/AbAv1Gui.Desktop.csproj" />
+    <Project Path="src/AbAv1Gui.Setup.Engine/AbAv1Gui.Setup.Engine.csproj" />
+    <Project Path="src/AbAv1Gui.Setup/AbAv1Gui.Setup.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/AbAv1Gui.Setup.Pack/AbAv1Gui.Setup.Pack.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AbAv1Gui.Tests/AbAv1Gui.Tests.csproj" />

@@ -35,7 +35,7 @@ public sealed partial class SystemFileOps : IFileOps
 
     public string TempDir()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "ab-av1-gui");
+        var dir = Path.Combine(Path.GetTempPath(), "eikoma");
         Directory.CreateDirectory(dir);
         return dir;
     }

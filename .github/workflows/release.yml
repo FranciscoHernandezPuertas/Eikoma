@@ -1,0 +1,231 @@
+# Release de escritorio de Eikoma (adaptado del trabajo build-desktop de Vine Orb; sin web, extensión
+# ni Android). Un tag vX.Y.Z construye las 4 RIDs, empaqueta con ab-av1 y ffmpeg (installers/tools.json,
+# con SHA-256 fijados) y publica en GitHub Releases. workflow_dispatch construye lo mismo y solo sube
+# artifacts: sirve para probar la cadena sin publicar. Sin firma de código (README: SmartScreen, Gatekeeper).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión de prueba (X.Y.Z); no se publica nada"
+        required: true
+        default: "0.0.1"
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: "10.0.x"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build:
+    name: Build (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64, os: windows-latest }
+          - { rid: linux-x64, os: ubuntu-22.04 }
+          - { rid: osx-arm64, os: macos-15 }
+          - { rid: osx-x64, os: macos-15-intel }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Configurar .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # La app solo ofrece actualizaciones con tags vX.Y.Z: cualquier otro formato se rechaza aquí.
+      - name: Versión
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="$INPUT_VERSION"; fi
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versión no válida: $V (se espera X.Y.Z)"; exit 1; }
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "NAME=Eikoma-${{ matrix.rid }}-v$V" >> "$GITHUB_ENV"
+
+      - name: Tests
+        run: dotnet test AbAv1Gui.slnx -c Release
+
+      - name: Publicar autocontenida
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet publish src/AbAv1Gui.Desktop -c Release -r "${{ matrix.rid }}" --self-contained true \
+            -p:Version="$VERSION" -o "publish/${{ matrix.rid }}" -v minimal
+          find "publish/${{ matrix.rid }}" -maxdepth 1 -name '*.pdb' -delete
+
+      - name: Incluir ab-av1, ffmpeg y ffprobe (versiones y SHA-256 fijados)
+        shell: bash
+        run: bash installers/fetch-tools.sh "${{ matrix.rid }}" "publish/${{ matrix.rid }}"
+
+      - name: Comprobar ffmpeg (svtav1 y vmaf)
+        shell: bash
+        run: |
+          set -euo pipefail
+          FF="publish/${{ matrix.rid }}/ffmpeg"; [ -f "$FF.exe" ] && FF="$FF.exe"
+          "$FF" -hide_banner -encoders | grep -q libsvtav1
+          "$FF" -hide_banner -filters | grep -q libvmaf
+          AB="publish/${{ matrix.rid }}/ab-av1"; [ -f "$AB.exe" ] && AB="$AB.exe"
+          "$AB" --version
+
+      - name: Empaquetar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "publish/${{ matrix.rid }}/*" -DestinationPath "dist/$env:NAME.zip"
+          $hash = (Get-FileHash "dist/$env:NAME.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $env:NAME.zip" | Set-Content -Path "dist/$env:NAME.zip.sha256" -NoNewline
+          # Setup.exe propio: host autocontenido + app. "pack" verifica el resultado y escribe el .sha256.
+          dotnet publish src/AbAv1Gui.Setup -c Release -r "${{ matrix.rid }}" -p:Version=$env:VERSION -o "build/setup-host" -v minimal
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar el instalador ($LASTEXITCODE)" }
+          dotnet run --project tools/AbAv1Gui.Setup.Pack -c Release -- pack `
+            --host "build/setup-host/Eikoma-Setup.exe" --payload "publish/${{ matrix.rid }}" `
+            --version $env:VERSION --rid "${{ matrix.rid }}" --output "dist/$env:NAME-Setup.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Empaquetado o verificación del Setup fallidos ($LASTEXITCODE)" }
+
+      # El runner es desechable: instala, actualiza con la app abierta y desinstala de verdad.
+      - name: Prueba real del instalador
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./installers/windows/smoke-test.ps1 -Setup "dist/$env:NAME-Setup.exe" -Payload "publish/${{ matrix.rid }}" -Version $env:VERSION -Logs build/setup-logs
+
+      - name: Logs del instalador si falla
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $logs = @(Get-ChildItem build/setup-logs -Filter *.log -ErrorAction SilentlyContinue) +
+                  @(Get-ChildItem $env:TEMP -Filter 'Eikoma-Setup-*.log' -ErrorAction SilentlyContinue)
+          foreach ($log in $logs) { Write-Host "===== $($log.FullName)"; Get-Content $log.FullName }
+
+      # Carpeta raíz Eikoma/ (descomprimir nunca suelta archivos sueltos en Descargas) y la marca que
+      # permite a la app sustituir esa carpeta al actualizarse (InstallKinds.PortableMarker).
+      - name: Empaquetar (.tar.gz portable)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+          mkdir -p dist build/portable
+          cp -a "publish/${{ matrix.rid }}" build/portable/Eikoma
+          touch build/portable/Eikoma/.abav1gui-portable
+          tar -czf "dist/$NAME.tar.gz" -C build/portable Eikoma
+          (cd dist && sha256 "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
+
+      - name: Empaquetar (Linux .AppImage, .deb y .rpm)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          NFPM_PIN: "2.48.0"
+          NFPM_SHA256: "6d7f9a28b2f397934403950fcbba83f598b08d02edbe79a0815b3b4897341750"
+          APPIMAGETOOL_URL: "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
+          APPIMAGETOOL_SHA256: "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+          RUNTIME_URL: "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
+          RUNTIME_SHA256: "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
+        run: |
+          set -euo pipefail
+          RID="${{ matrix.rid }}"
+          APPDIR="build/AppDir"
+          rm -rf build/AppDir && mkdir -p "$APPDIR/usr/bin"
+          cp -a "publish/$RID/." "$APPDIR/usr/bin/"
+          ln -s usr/bin/Eikoma "$APPDIR/AppRun"
+          cp installers/linux/eikoma.desktop "$APPDIR/eikoma.desktop"
+          cp installers/icon-512.png "$APPDIR/eikoma.png"
+          curl -fsSL -o build/runtime "$RUNTIME_URL"
+          curl -fsSL -o build/appimagetool "$APPIMAGETOOL_URL"
+          echo "$RUNTIME_SHA256  build/runtime" | sha256sum -c -
+          echo "$APPIMAGETOOL_SHA256  build/appimagetool" | sha256sum -c -
+          chmod +x build/runtime build/appimagetool
+          ARCH=x86_64 VERSION="$VERSION" APPIMAGE_EXTRACT_AND_RUN=1 build/appimagetool --no-appstream \
+            --runtime-file=build/runtime --comp=zstd \
+            --mksquashfs-opt=-Xcompression-level --mksquashfs-opt=19 \
+            "$APPDIR" "dist/$NAME.AppImage"
+
+          curl -fsSL -o build/nfpm.tar.gz \
+            "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_PIN}/nfpm_${NFPM_PIN}_Linux_x86_64.tar.gz"
+          echo "$NFPM_SHA256  build/nfpm.tar.gz" | sha256sum -c -
+          tar -xzf build/nfpm.tar.gz -C build nfpm
+          export NFPM_VERSION="$VERSION" NFPM_ARCH=amd64 NFPM_PAYLOAD="$PWD/publish/$RID"
+          export NFPM_DESKTOP="$PWD/installers/linux/eikoma.desktop" NFPM_ICON="$PWD/installers/icon-512.png"
+          build/nfpm package --config installers/linux/nfpm.yaml --packager deb --target "dist/$NAME.deb"
+          build/nfpm package --config installers/linux/nfpm.yaml --packager rpm --target "dist/$NAME.rpm"
+          for f in "$NAME.AppImage" "$NAME.deb" "$NAME.rpm"; do (cd dist && sha256sum "$f" > "$f.sha256"); done
+
+      - name: Empaquetar (macOS .app y .dmg)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf build/dmg build/AppIcon.iconset
+          APP="build/dmg/Eikoma.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp -a "publish/${{ matrix.rid }}/." "$APP/Contents/MacOS/"
+          sed "s/__VERSION__/${VERSION}/g" installers/macos/Info.plist > "$APP/Contents/Info.plist"
+          ICONSET="build/AppIcon.iconset"; mkdir -p "$ICONSET"
+          for S in 16 32 128 256 512; do
+            sips -z $S $S installers/icon-512.png --out "$ICONSET/icon_${S}x${S}.png" >/dev/null
+            D=$((S * 2)); sips -z $D $D installers/icon-512.png --out "$ICONSET/icon_${S}x${S}@2x.png" >/dev/null
+          done
+          iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+          # Firma ad hoc (sin identidad): Apple Silicon no ejecuta binarios sin ninguna firma. No es notarización.
+          codesign --force --deep --sign - "$APP"
+          ln -s /Applications "build/dmg/Applications"
+          hdiutil create -quiet -ov -volname "Eikoma ${VERSION}" -srcfolder build/dmg -format UDBZ "dist/$NAME.dmg"
+          (cd dist && shasum -a 256 "$NAME.dmg" > "$NAME.dmg.sha256")
+
+      - name: Subir artefactos
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist-${{ matrix.rid }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    name: Publicar en GitHub Releases
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Descargar artefactos
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      # Conjunto exacto: falta uno o sobra alguno → no se publica nada.
+      - name: Comprobar el conjunto de archivos
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="${GITHUB_REF_NAME#v}"
+          expected=()
+          for f in win-x64-v$V-Setup.exe win-x64-v$V.zip linux-x64-v$V.AppImage linux-x64-v$V.deb linux-x64-v$V.rpm \
+                   linux-x64-v$V.tar.gz osx-arm64-v$V.dmg osx-arm64-v$V.tar.gz osx-x64-v$V.dmg osx-x64-v$V.tar.gz; do
+            expected+=("Eikoma-$f" "Eikoma-$f.sha256")
+          done
+          diff <(printf '%s\n' "${expected[@]}" | sort) <(ls dist | sort)
+          (cd dist && for s in *.sha256; do sha256sum -c "$s"; done)
+
+      - name: Crear la release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "Eikoma ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag

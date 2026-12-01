@@ -1,0 +1,48 @@
+# nfpm (https://nfpm.goreleaser.com) para los .deb y .rpm de Eikoma (adaptado de Vine Orb).
+# Lo usa .github/workflows/release.yml. Variables de entorno:
+#   NFPM_VERSION  versión sin la "v" (p. ej. 2.0.0)
+#   NFPM_ARCH     amd64
+#   NFPM_PAYLOAD  ruta absoluta al dotnet publish de la RID, con ab-av1, ffmpeg y ffprobe
+#   NFPM_DESKTOP  ruta absoluta a installers/linux/eikoma.desktop
+#   NFPM_ICON     ruta absoluta a installers/icon-512.png
+# Sin scripts post-instalación: los triggers de dpkg/rpm refrescan menús e iconos.
+
+name: eikoma
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${NFPM_VERSION}
+release: 1
+section: video
+priority: optional
+maintainer: Eikoma <https://github.com/FranciscoHernandezPuertas/Eikoma>
+description: |
+  Eikoma (一コマに、美を。 Beauty in every frame.): convierte series y películas a AV1 con ab-av1, buscando la mejor
+  calidad por archivo. Cola que se reanuda, reglas desatendidas y modo HEVC por
+  GPU. Incluye ab-av1, ffmpeg y ffprobe.
+vendor: Eikoma
+homepage: https://github.com/FranciscoHernandezPuertas/Eikoma
+
+contents:
+  - src: ${NFPM_PAYLOAD}/
+    dst: /opt/eikoma
+    type: tree
+    expand: true
+  - src: /opt/eikoma/Eikoma
+    dst: /usr/bin/eikoma
+    type: symlink
+  - src: ${NFPM_DESKTOP}
+    dst: /usr/share/applications/eikoma.desktop
+    expand: true
+    file_info:
+      mode: 0644
+  - src: ${NFPM_ICON}
+    dst: /usr/share/icons/hicolor/512x512/apps/eikoma.png
+    expand: true
+    file_info:
+      mode: 0644
+
+deb:
+  compression: xz
+
+rpm:
+  compression: xz

@@ -5,6 +5,7 @@ using AbAv1Gui.Core.Queue;
 using AbAv1Gui.Core.Runner;
 using AbAv1Gui.Core.Settings;
 using AbAv1Gui.Core.Tools;
+using AbAv1Gui.Core.Updates;
 using AbAv1Gui.Desktop.Services;
 using AbAv1Gui.Desktop.ViewModels;
 using AbAv1Gui.Desktop.Views;
@@ -50,7 +51,7 @@ public partial class App : Application
             // Otra instancia ya gestiona la cola: abrir una segunda pisaría queue.json y sus temporales.
             desktop.MainWindow = new SukiUI.Controls.SukiWindow
             {
-                Title = "AB-AV1 GUI", Width = 420, SizeToContent = Avalonia.Controls.SizeToContent.Height,
+                Title = "Eikoma", Width = 420, SizeToContent = Avalonia.Controls.SizeToContent.Height,
                 Content = new Avalonia.Controls.TextBlock
                 {
                     Text = Localizer.Instance["dialog.alreadyRunning"], Margin = new Thickness(24),
@@ -85,8 +86,47 @@ public partial class App : Application
         var window = new MainWindow { DataContext = shell };
         queueVm.CloseRequested += () => desktop.Shutdown();
         desktop.MainWindow = window;
+        var updates = CreateUpdates(window, queueVm, shell, () => desktop.Shutdown());
+        settingsVm.AttachUpdates(updates);
         window.Opened += async (_, _) => await OnOpenedAsync(window, queueVm);
+        window.Opened += async (_, _) => await updates.CheckAsync(manual: false);
+        // Una vez al día: se mira cada hora si ya toca (el PC puede pasar días encendido convirtiendo).
+        new DispatcherTimer(TimeSpan.FromHours(1), DispatcherPriority.Background, async (_, _) => await updates.CheckAsync(manual: false)).Start();
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Actualizaciones desde GitHub Releases; la instalación espera a que la cola esté parada.</summary>
+    private UpdateService CreateUpdates(MainWindow window, QueueViewModel queueVm, ShellViewModel shell, Action shutdown)
+    {
+        var appDir = AppContext.BaseDirectory;
+        var kind = InstallKinds.Detect(appDir, Environment.GetEnvironmentVariable("APPIMAGE"), Environment.GetEnvironmentVariable("APPDIR"),
+            OperatingSystem.IsWindows(), File.Exists(Path.Combine(appDir, "uninstall", "install.json")),
+            File.Exists(Path.Combine(appDir, InstallKinds.PortableMarker)));
+        var downloads = Path.Combine(AppPaths.DataDir, "updates");
+        // Descargas de una actualización anterior (ya instalada o abandonada): fuera. Un Setup.exe aún abierto se queda.
+        try { if (Directory.Exists(downloads)) Directory.Delete(downloads, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        void Open(string url) => _ = window.Launcher.LaunchUriAsync(new Uri(url));
+        bool Busy() => queueVm.IsRunning || queueVm.PostActionCountdown is not null || window.IsClosing;
+        var updates = new UpdateService(
+            new UpdateChecker(new HttpClient { Timeout = TimeSpan.FromMinutes(30) }), _settings, SaveSettings,
+            typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0), System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, kind,
+            Busy,
+            (info, file, resume) => Dispatcher.UIThread.Post(() =>
+            {
+                if (Busy()) return; // la cola arrancó entre medias: "Actualizar" reaprovecha la descarga
+                SaveQueue();
+                if (!UpdateInstaller.Install(file, kind, resume, shutdown)) Open(info.PageUrl);
+            }),
+            Open, downloads);
+        queueVm.Idle += updates.OnQueueIdle;
+        string? notified = null;
+        updates.Changed += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (updates.Latest is not { Available: true } latest || latest.Tag == notified) return;
+            notified = latest.Tag;
+            shell.Notice = Localizer.Instance.Translate($"update.notice|{latest.Tag}");
+        });
+        return updates;
     }
 
     private async Task OnOpenedAsync(MainWindow window, QueueViewModel queueVm)
