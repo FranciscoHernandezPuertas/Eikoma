@@ -1,3 +1,6 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AbAv1Gui.Core.Automation;
 using AbAv1Gui.Core.Gpu;
 using AbAv1Gui.Core.Settings;
 using AbAv1Gui.Core.Tools;
@@ -27,6 +30,7 @@ public sealed partial class ThemeSwatch(string key, string name, string icon, IB
 }
 public sealed record ThemeGroup(string Title, IReadOnlyList<ThemeSwatch> Themes);
 public sealed record Choice<T>(T Value, string Display) { public override string ToString() => Display; }
+public sealed record FolderProfileRow(FolderProfile Profile, string Summary);
 
 /// <summary>Página Ajustes: cada cambio se guarda al momento; tema e idioma se aplican en vivo.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
@@ -141,6 +145,103 @@ public sealed partial class SettingsViewModel : ObservableObject
         set { if (value is not null) Set(() => _s.Priority = value.Value); }
     }
 
+    // ── Automatización ──
+    public bool ScheduleEnabled { get => _s.ScheduleEnabled; set => Set(() => _s.ScheduleEnabled = value); }
+    public TimeSpan? ScheduleStart { get => Time(_s.ScheduleStart); set { if (value is { } v) Set(() => _s.ScheduleStart = Hhmm(v)); } }
+    public TimeSpan? ScheduleEnd { get => Time(_s.ScheduleEnd); set { if (value is { } v) Set(() => _s.ScheduleEnd = Hhmm(v)); } }
+    public bool WakeToStart { get => _s.WakeToStart; set => Set(() => _s.WakeToStart = value); }
+    public bool IsWakeSupported => WakeTimer.IsSupported;
+    public bool PauseWhenActive { get => _s.PauseWhenActive; set => Set(() => _s.PauseWhenActive = value); }
+    public decimal IdleMinutes { get => _s.IdleMinutes; set => Set(() => _s.IdleMinutes = Math.Clamp((int)value, 1, 240)); }
+    public bool IsIdleSupported { get; } = IdleTime.IsSupported;
+    public string? NotifyUrl { get => _s.NotifyUrl; set => Set(() => _s.NotifyUrl = Blank(value)); }
+    [ObservableProperty] private string _notifyStatus = "";
+
+    [RelayCommand]
+    private async Task TestNotifyAsync()
+    {
+        var l = Localizer.Instance;
+        NotifyStatus = l["notify.sending"];
+        var error = await Notifier.SendAsync(_s.NotifyUrl, l["notify.testTitle"], l["notify.testMessage"], "tada");
+        NotifyStatus = error is null ? l["notify.sent"] : l.Translate($"notify.error|{error}");
+    }
+
+    public ObservableCollection<string> WatchedFolders { get; } = new();
+    /// <summary>Lo conecta App: marca como vistos los vídeos que ya había en la carpeta.</summary>
+    public Action<string>? WatchedFolderAdded { get; set; }
+
+    public void AddWatchedFolder(string folder)
+    {
+        if (_s.WatchedFolders.Contains(folder)) return;
+        WatchedFolderAdded?.Invoke(folder);
+        Set(() => _s.WatchedFolders.Add(folder));
+        WatchedFolders.Add(folder);
+    }
+
+    [RelayCommand]
+    private void RemoveWatchedFolder(string folder)
+    {
+        Set(() => _s.WatchedFolders.Remove(folder));
+        WatchedFolders.Remove(folder);
+    }
+
+    public ObservableCollection<FolderProfileRow> FolderProfiles { get; } = new();
+
+    /// <summary>Guarda el perfil actual para una carpeta; si ya tenía uno, lo sustituye.</summary>
+    public void AddFolderProfile(string folder)
+    {
+        Set(() =>
+        {
+            _s.FolderProfiles.RemoveAll(f => string.Equals(f.Folder, folder, StringComparison.OrdinalIgnoreCase));
+            _s.FolderProfiles.Add(new FolderProfile(folder, _s.Profile));
+        });
+        RefreshFolderLists();
+    }
+
+    [RelayCommand]
+    private void RemoveFolderProfile(FolderProfileRow row)
+    {
+        Set(() => _s.FolderProfiles.Remove(row.Profile));
+        RefreshFolderLists();
+    }
+
+    private void RefreshFolderLists()
+    {
+        var l = Localizer.Instance;
+        WatchedFolders.Clear();
+        foreach (var f in _s.WatchedFolders) WatchedFolders.Add(f);
+        FolderProfiles.Clear();
+        foreach (var f in _s.FolderProfiles)
+            FolderProfiles.Add(new FolderProfileRow(f, string.Format(CultureInfo.InvariantCulture, "{0} · {1} · VMAF {2} · P{3} · ≤{4} %",
+                f.Folder, l[$"settings.mode{f.Profile.Mode}"], f.Profile.MinVmaf, f.Profile.Preset, f.Profile.MaxEncodedPercent)));
+    }
+
+    public bool MinimizeToTray { get => _s.MinimizeToTray; set => Set(() => _s.MinimizeToTray = value); }
+    public bool CanHideToTray => !OperatingSystem.IsLinux();
+    [ObservableProperty] private string _startupError = "";
+
+    public bool StartWithSystem
+    {
+        get => _s.StartWithSystem;
+        set
+        {
+            try
+            {
+                Autostart.Apply(value);
+                StartupError = "";
+                Set(() => _s.StartWithSystem = value);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                StartupError = e.Message;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private static TimeSpan? Time(string value) => TimeWindow.Parse(value)?.ToTimeSpan();
+    private static string Hhmm(TimeSpan t) => TimeOnly.FromTimeSpan(t).ToString("HH:mm", CultureInfo.InvariantCulture);
+
     // ── Actualizaciones ──
     private UpdateService? _updates;
 
@@ -226,6 +327,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         set { if (value is not null && value.Value != _s.ThemeMode) { Set(() => _s.ThemeMode = value.Value); _applyLook(); } }
     }
 
+    public bool IsTimeMode => _s.ThemeMode == "time";
+    public TimeSpan? DayStart { get => Time(_s.DayStart); set { if (value is { } v) { Set(() => _s.DayStart = Hhmm(v)); _applyLook(); } } }
+    public TimeSpan? NightStart { get => Time(_s.NightStart); set { if (value is { } v) { Set(() => _s.NightStart = Hhmm(v)); _applyLook(); } } }
+    public bool FadeThemes { get => _s.FadeThemes; set => Set(() => _s.FadeThemes = value); }
+
     public void RefreshTools()
     {
         ToolVersions = string.Join('\n', Enum.GetValues<Tool>().Select(t =>
@@ -240,7 +346,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         BuildThemeGroups();
         ThematicStyles = [new("subtle", l["settings.styleSubtle"]), new("expressive", l["settings.styleExpressive"])];
         ThematicFonts = [new("none", l["settings.fontNone"]), new("minimal", l["settings.fontMinimal"]), new("full", l["settings.fontFull"])];
-        ThemeModes = [new("native", l["settings.modeNative"]), new("light", l["settings.modeLight"]), new("dark", l["settings.modeDark"])];
+        ThemeModes = [new("native", l["settings.modeNative"]), new("light", l["settings.modeLight"]), new("dark", l["settings.modeDark"]),
+            new("time", l["settings.modeTime"])];
         Priorities = [new(ProcessPriority.Normal, l["settings.priorityNormal"]), new(ProcessPriority.BelowNormal, l["settings.priorityBelow"]),
             new(ProcessPriority.Idle, l["settings.priorityIdle"])];
         FloorActions = [new(FloorExhaustedAction.Skip, l["settings.floorSkip"]), new(FloorExhaustedAction.UseBest, l["settings.floorUseBest"])];
@@ -251,6 +358,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(FloorAction));
         RefreshUpdates();
         RefreshGpu();
+        RefreshFolderLists();
     }
 
     /// <summary>Grupos en el orden del catálogo; "Sistema" abre el grupo Base con los colores de claro y oscuro.</summary>

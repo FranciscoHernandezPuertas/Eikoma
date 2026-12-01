@@ -26,11 +26,15 @@ public sealed partial class ShellViewModel : ObservableObject
     private static readonly Geometry SettingsIcon = Geometry.Parse(
         "M15.5,12 A3.5,3.5 0 1 1 8.5,12 A3.5,3.5 0 1 1 15.5,12 Z M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M4.9,4.9 L7,7 M17,17 L19.1,19.1 M4.9,19.1 L7,17 M17,7 L19.1,4.9");
 
-    public ShellViewModel(QueueViewModel queue, SettingsViewModel settings)
+    private static readonly Geometry HistoryIcon = Geometry.Parse("M5,20 V11 M12,20 V5 M19,20 V14 M3,20 H21");
+
+    public ShellViewModel(QueueViewModel queue, SettingsViewModel settings, HistoryViewModel history)
     {
         Queue = queue;
         Settings = settings;
-        NavItems = [new NavItem(0, "nav.queue", QueueIcon, i => PageIndex = i), new NavItem(1, "nav.settings", SettingsIcon, i => PageIndex = i)];
+        History = history;
+        NavItems = [new NavItem(0, "nav.queue", QueueIcon, i => PageIndex = i), new NavItem(1, "nav.history", HistoryIcon, i => PageIndex = i),
+            new NavItem(2, "nav.settings", SettingsIcon, i => PageIndex = i)];
         NavItems[0].IsActive = true;
         Localizer.Instance.LanguageChanged += () =>
         {
@@ -41,12 +45,13 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public QueueViewModel Queue { get; }
     public SettingsViewModel Settings { get; }
+    public HistoryViewModel History { get; }
     public IReadOnlyList<NavItem> NavItems { get; }
 
     [ObservableProperty] private int _pageIndex;
     [ObservableProperty] private string? _notice;
 
-    public object CurrentPage => PageIndex == 0 ? Queue : Settings;
+    public object CurrentPage => PageIndex switch { 0 => Queue, 1 => History, _ => Settings };
     public string PageTitle => NavItems[PageIndex].Title;
 
     /// <summary>Se cambió de página: la ventana reproduce la escena de transición de los temáticos.</summary>
@@ -57,7 +62,7 @@ public sealed partial class ShellViewModel : ObservableObject
         foreach (var item in NavItems) item.IsActive = item.Index == value;
         OnPropertyChanged(nameof(CurrentPage));
         OnPropertyChanged(nameof(PageTitle));
-        if (value == 1) Settings.RefreshTools();
+        if (value == 2) Settings.RefreshTools();
         PageChanged?.Invoke();
     }
 }

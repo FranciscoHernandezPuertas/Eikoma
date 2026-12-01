@@ -1,3 +1,5 @@
+using AbAv1Gui.Core.Automation;
+
 namespace AbAv1Gui.Core.Settings;
 
 public enum FloorExhaustedAction { Skip, UseBest }
@@ -47,12 +49,40 @@ public sealed class AppSettings
     public string? ToolsDir { get; set; }
     public PostQueueAction PostAction { get; set; } = PostQueueAction.None;
 
+    /// <summary>Convertir solo entre ScheduleStart y ScheduleEnd ("HH:mm"; pueden cruzar la medianoche).</summary>
+    public bool ScheduleEnabled { get; set; }
+    public string ScheduleStart { get; set; } = "01:00";
+    public string ScheduleEnd { get; set; } = "08:00";
+    /// <summary>Despertar el PC al empezar la franja (solo Windows, con la app abierta).</summary>
+    public bool WakeToStart { get; set; }
+    /// <summary>Pausa al usar el teclado o el ratón; reanuda tras IdleMinutes sin tocarlos.</summary>
+    public bool PauseWhenActive { get; set; }
+    public int IdleMinutes { get; set; } = 5;
+    /// <summary>Tema ntfy (https://ntfy.sh/mi-tema o servidor propio): avisos al terminar la cola o si algo falla.</summary>
+    public string? NotifyUrl { get; set; }
+    /// <summary>Los vídeos nuevos de estas carpetas entran solos en la cola.</summary>
+    public List<string> WatchedFolders { get; set; } = new();
+    public List<FolderProfile> FolderProfiles { get; set; } = new();
+    public bool MinimizeToTray { get; set; }
+    public bool StartWithSystem { get; set; }
+    /// <summary>Con ThemeMode "time": claro desde DayStart, oscuro desde NightStart.</summary>
+    public string DayStart { get; set; } = "08:00";
+    public string NightStart { get; set; } = "20:00";
+    public bool FadeThemes { get; set; } = true;
+
     /// <summary>Corrige valores desconocidos de un settings.json editado a mano o de otra versión.</summary>
     public void Normalize()
     {
         if (ThematicStyle is not ("subtle" or "expressive")) ThematicStyle = "subtle";
         if (ThematicFont is not ("none" or "minimal" or "full")) ThematicFont = "minimal";
-        if (ThemeMode is not ("native" or "light" or "dark")) ThemeMode = "native";
+        if (ThemeMode is not ("native" or "light" or "dark" or "time")) ThemeMode = "native";
         if (Language is not ("es" or "en")) Language = "es";
+        IdleMinutes = Math.Clamp(IdleMinutes, 1, 240);
+        if (TimeWindow.Parse(ScheduleStart) is null) ScheduleStart = "01:00";
+        if (TimeWindow.Parse(ScheduleEnd) is null) ScheduleEnd = "08:00";
+        if (TimeWindow.Parse(DayStart) is null) DayStart = "08:00";
+        if (TimeWindow.Parse(NightStart) is null) NightStart = "20:00";
+        WatchedFolders ??= new();
+        FolderProfiles ??= new();
     }
 }

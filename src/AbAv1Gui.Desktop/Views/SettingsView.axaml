@@ -99,6 +99,79 @@
       </Border>
 
       <Border Classes="card" Margin="0,0,0,14">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="sectionTitle" Text="{l:Tr auto.title}" />
+          <CheckBox Content="{l:Tr auto.schedule}" IsChecked="{Binding ScheduleEnabled}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,0,0,0" IsEnabled="{Binding ScheduleEnabled}">
+            <TextBlock Text="{l:Tr auto.from}" VerticalAlignment="Center" />
+            <TimePicker SelectedTime="{Binding ScheduleStart}" ClockIdentifier="24HourClock" MinuteIncrement="15"
+                        AutomationProperties.Name="{l:Tr auto.from}" />
+            <TextBlock Text="{l:Tr auto.to}" VerticalAlignment="Center" />
+            <TimePicker SelectedTime="{Binding ScheduleEnd}" ClockIdentifier="24HourClock" MinuteIncrement="15"
+                        AutomationProperties.Name="{l:Tr auto.to}" />
+          </StackPanel>
+          <TextBlock Text="{l:Tr auto.scheduleHint}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" />
+          <CheckBox Content="{l:Tr auto.wake}" IsChecked="{Binding WakeToStart}" IsEnabled="{Binding ScheduleEnabled}" Margin="28,0,0,0"
+                    IsVisible="{Binding IsWakeSupported}" />
+          <TextBlock Text="{l:Tr auto.wakeHint}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="56,0,0,0" IsVisible="{Binding IsWakeSupported}" />
+
+          <CheckBox Content="{l:Tr auto.pauseActive}" IsChecked="{Binding PauseWhenActive}" Margin="0,8,0,0" IsEnabled="{Binding IsIdleSupported}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,0,0,0" IsEnabled="{Binding PauseWhenActive}">
+            <TextBlock Text="{l:Tr auto.idleMinutes}" VerticalAlignment="Center" />
+            <NumericUpDown Value="{Binding IdleMinutes}" Minimum="1" Maximum="240" Increment="1" FormatString="0" Width="130" />
+          </StackPanel>
+          <TextBlock Text="{l:Tr auto.idleUnsupported}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
+                     IsVisible="{Binding !IsIdleSupported}" />
+
+          <TextBlock Classes="eyebrow" Text="{l:Tr auto.notify}" Margin="0,12,0,0" />
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="small" Content="{l:Tr auto.notifyTest}" Command="{Binding TestNotifyCommand}" Margin="8,0,0,0" />
+            <TextBox Text="{Binding NotifyUrl, UpdateSourceTrigger=LostFocus}" PlaceholderText="https://ntfy.sh/…"
+                     AutomationProperties.Name="{l:Tr auto.notify}" />
+          </DockPanel>
+          <TextBlock Text="{l:Tr auto.notifyHint}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding NotifyStatus}" IsVisible="{Binding NotifyStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+          <TextBlock Classes="eyebrow" Text="{l:Tr auto.watched}" Margin="0,12,0,0" />
+          <TextBlock Text="{l:Tr auto.watchedHint}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding WatchedFolders}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <DockPanel Margin="0,2">
+                  <Button DockPanel.Dock="Right" Content="✕" Padding="8,2" ToolTip.Tip="{l:Tr queue.remove}" AutomationProperties.Name="{l:Tr queue.remove}"
+                          Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveWatchedFolderCommand}" CommandParameter="{Binding}" />
+                  <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="small" Content="{l:Tr auto.watchedAdd}" Click="OnAddWatched" HorizontalAlignment="Left" />
+
+          <TextBlock Classes="eyebrow" Text="{l:Tr auto.profiles}" Margin="0,12,0,0" />
+          <TextBlock Text="{l:Tr auto.profilesHint}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding FolderProfiles}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FolderProfileRow">
+                <DockPanel Margin="0,2">
+                  <Button DockPanel.Dock="Right" Content="✕" Padding="8,2" ToolTip.Tip="{l:Tr queue.remove}" AutomationProperties.Name="{l:Tr queue.remove}"
+                          Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveFolderProfileCommand}" CommandParameter="{Binding}" />
+                  <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="small" Content="{l:Tr auto.profilesAdd}" Click="OnAddProfile" HorizontalAlignment="Left" />
+
+          <TextBlock Classes="eyebrow" Text="{l:Tr auto.tray}" Margin="0,12,0,0" />
+          <CheckBox Content="{l:Tr auto.minimizeToTray}" IsChecked="{Binding MinimizeToTray}" IsVisible="{Binding CanHideToTray}" />
+          <CheckBox Content="{l:Tr auto.startWithSystem}" IsChecked="{Binding StartWithSystem}" />
+          <TextBlock Text="{l:Tr auto.startHint}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" />
+          <TextBlock Text="{Binding StartupError}" Foreground="{DynamicResource VinePrimaryVariantBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding StartupError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Margin="0,0,0,14">
         <StackPanel Spacing="8">
           <TextBlock Classes="sectionTitle" Text="{l:Tr update.title}" />
           <TextBlock Text="{Binding UpdateVersionText}" />
@@ -120,6 +193,14 @@
             <ComboBox Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="200" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.mode}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeModes}" SelectedItem="{Binding ThemeMode}" MinWidth="200" /></Grid>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="300,4,0,4" IsVisible="{Binding IsTimeMode}">
+            <TextBlock Text="{l:Tr settings.dayFrom}" VerticalAlignment="Center" />
+            <TimePicker SelectedTime="{Binding DayStart}" ClockIdentifier="24HourClock" MinuteIncrement="15" AutomationProperties.Name="{l:Tr settings.dayFrom}" />
+            <TextBlock Text="{l:Tr settings.nightFrom}" VerticalAlignment="Center" />
+            <TimePicker SelectedTime="{Binding NightStart}" ClockIdentifier="24HourClock" MinuteIncrement="15" AutomationProperties.Name="{l:Tr settings.nightFrom}" />
+          </StackPanel>
+          <TextBlock Text="{l:Tr settings.timeHint}" Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="300,0,0,4" IsVisible="{Binding IsTimeMode}" />
+          <CheckBox Content="{l:Tr settings.fadeThemes}" IsChecked="{Binding FadeThemes}" Margin="0,4,0,0" />
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.thematicStyle}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding ThematicStyles}" SelectedItem="{Binding SelectedThematicStyle}" MinWidth="200" /></Grid>
           <Grid Classes="row" ColumnDefinitions="300,*"><TextBlock Text="{l:Tr settings.thematicFont}" VerticalAlignment="Center" />

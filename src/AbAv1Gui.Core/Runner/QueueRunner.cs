@@ -35,12 +35,14 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
     public void PauseNow() { tools.SuspendAll(); IsPaused = true; }
     public void ResumeNow() { tools.ResumeAll(); IsPaused = false; }
 
-    public async Task RunAsync(CancellationToken ct)
+    /// <param name="estimateOnly">Solo busca el CRF/QP de los pendientes que no lo tienen (Estimar): se quedan en Pendiente
+    /// con el tamaño y el tiempo previstos, y la conversión posterior ya no repite la búsqueda.</param>
+    public async Task RunAsync(CancellationToken ct, bool estimateOnly = false)
     {
         IsPaused = false;
         while (!ct.IsCancellationRequested)
         {
-            if (queue.NextPending() is not { } item)
+            if ((estimateOnly ? queue.Items.FirstOrDefault(i => i.State == ItemState.Pending && i.FoundCrf is null) : queue.NextPending()) is not { } item)
             {
                 QueueFinished?.Invoke();
                 return;
@@ -57,14 +59,14 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
                 Finish(item, ItemState.Failed, $"reason.exception|{e.Message}");
                 continue;
             }
-            if (FreeBytesOrNull(outDir) is { } free && free < item.SourceSize * 1.2)
+            if (!estimateOnly && FreeBytesOrNull(outDir) is { } free && free < item.SourceSize * 1.2)
             {
                 Log?.Invoke(item, $"log.lowDisk|{outDir}");
                 IsPaused = true;
                 return;
             }
 
-            await ProcessAsync(item, s, ct);
+            await ProcessAsync(item, s, ct, estimateOnly);
 
             if (PauseAfterCurrent)
             {
@@ -82,10 +84,13 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
     }
 
-    private async Task ProcessAsync(QueueItem item, AppSettings s, CancellationToken ct)
+    private async Task ProcessAsync(QueueItem item, AppSettings s, CancellationToken ct, bool estimateOnly = false)
     {
-        item.StartedAt ??= DateTimeOffset.Now;
-        item.Attempts++;
+        if (!estimateOnly)
+        {
+            item.StartedAt ??= DateTimeOffset.Now;
+            item.Attempts++;
+        }
         // La GPU puede haber cambiado desde que se encoló (otro equipo, driver): nunca se cambia de modo en silencio.
         if (item.Profile.Mode != EncodeMode.Av1Cpu)
         {
@@ -125,7 +130,10 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
                         case RuleAction.Encode:
                             item.FoundCrf = search.Crf;
                             item.FoundVmaf = search.Vmaf;
-                            break;
+                            if (!estimateOnly) break;
+                            DeleteTemps(item); // muestras y copia limpia: la codificación real no las necesita
+                            Set(item, ItemState.Pending);
+                            return;
                         default:
                             Finish(item, search.Action switch
                             {
@@ -193,6 +201,7 @@ public sealed class QueueRunner(EncodeQueue queue, Func<AppSettings> settings, I
         if (done is null && error is null && result.ExitCode != 0)
             return RuleEngine.AfterFailure(result.ExitCode, result.StderrTail, item.CleanedInputPath is not null);
         if (samples.Count > 0) item.PredictedPercent = (done?.PredictedPercent) ?? samples[^1].PredictedPercent;
+        item.PredictedSeconds = done?.PredictedSeconds;
         return RuleEngine.AfterSearch(new SearchResult(samples, done, error, result.ExitCode), item.TargetVmaf, item.Profile);
     }
 

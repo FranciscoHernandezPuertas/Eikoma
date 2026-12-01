@@ -17,6 +17,8 @@ public sealed class QueueItem
     public double? FoundCrf { get; set; }
     public double? FoundVmaf { get; set; }
     public double? PredictedPercent { get; set; }
+    /// <summary>Tiempo de codificación previsto (Estimar); null si no se sabe.</summary>
+    public double? PredictedSeconds { get; set; }
     public string? PartialPath { get; set; }
     public string? OutputPath { get; set; }
     public string? Reason { get; set; }
